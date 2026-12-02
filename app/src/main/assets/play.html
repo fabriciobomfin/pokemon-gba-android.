@@ -98,6 +98,7 @@ function configureFastForwardAudio(fs){
   cfg=new RegExp('^'+name+'\\s*=.*$','m').test(cfg)?cfg.replace(new RegExp('^'+name+'\\s*=.*$','m'),line):cfg+'\n'+line;
  }
  fs.writeFile(path,cfg+'\n');
+ window.fastForwardAudioConfigured=cfg.includes('audio_fastforward_mute = false')&&cfg.includes('audio_fastforward_speedup = true');
 }
 window.EJS_ready=()=>{
  const emulator=window.EJS_emulator;
