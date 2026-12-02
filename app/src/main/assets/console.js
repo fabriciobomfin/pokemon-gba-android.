@@ -2,6 +2,8 @@ const deck=el('console'),panel=el('settings-panel'),profileKey='pocket:'+rom.id;
 deck.setAttribute('aria-label',isDS?'Controle Nintendo DS':'Controle GBA');
 const defaults={skin:'round',accent:'tema',focus:true,theme:'ameixa',orientation:'horizontal',preset:'classic',volume:75,filter:'original',brightness:100,saturation:100,fit:'contain',speed:'1',interval:1,positions:{},sizes:{},screen:'full',haptic:true};
 let settings=Object.assign({},defaults,read(profileKey,{})),editing=false,activeSeconds=0;
+// Profiles written by older versions may contain an invalid speed.
+if(!Number.isInteger(Number(settings.speed))||Number(settings.speed)<1||Number(settings.speed)>5)settings.speed='1';
 // Restore this ROM's orientation instead of overwriting its profile.
 if(['cover','fill'].includes(settings.fit))settings.fit='contain';
 if(settings.batterySaveVersion!==1){settings.interval=1;settings.batterySaveVersion=1;}
@@ -123,7 +125,7 @@ checkpoint().then(point=>{
  hasCheckpoint=!!point;feedback.textContent=point?'Último save · '+new Date(point.time).toLocaleString('pt-BR'):'Nenhum ponto salvo para este jogo.';
  refreshCheckpoint();
 }).catch(()=>{feedback.textContent='Armazenamento de saves indisponível.'});
-const restart=action('Reiniciar',()=>{const e=emulator();if(e?.started&&confirm('Reiniciar o jogo agora?')){saveGame(false);e.gameManager.restart();toggleSettings(false)}});
+const restart=action('Reiniciar',()=>{const e=emulator();if(e?.started&&confirm('Reiniciar o jogo agora?')){saveGame(false);e.gameManager.restart();updateSpeed(true);toggleSettings(false)}});
 const library=action('Biblioteca',()=>leaveGame());
 const move=action('Mover e redimensionar botões',()=>startEditing());move.id='edit-controls';
 const editor=make('section');editor.id='layout-editor';editor.hidden=true;editor.setAttribute('aria-label','Editor dos botões');
@@ -237,7 +239,31 @@ for(const b of floats){
  const group=settings.positions[keyLayout()]||(settings.positions[keyLayout()]={});
  group[b.id]=[100*e.clientX/innerWidth,100*e.clientY/innerHeight];placeTools()};
 }
-function updateSpeed(){
+let speedGeneration=0,appliedSpeed=null,activeSpeedEmulator=null;
+function waitForCoreFrame(e,generation){
+ const frame=e.gameManager.getFrameNum();
+ return new Promise(resolve=>{
+  function check(){
+   if(generation!==speedGeneration||emulator()!==e||!e.started||e.paused||document.hidden)return resolve(false);
+   if(e.gameManager.getFrameNum()!==frame)return resolve(true);
+   setTimeout(check,16);
+  }
+  setTimeout(check,16);
+ });
+}
+async function syncSpeed(e,speed,generation){
+ const game=e.gameManager;
+ // RetroArch reads the fast-forward button on a core frame. Releasing it
+ // for a frame makes it rebuild the frame limiter when we press it again.
+ game.toggleFastForward(0);
+ e.isFastForward=false;
+ if(!await waitForCoreFrame(e,generation))return;
+ game.setFastForwardRatio(speed);
+ if(speed>1){game.toggleFastForward(1);e.isFastForward=true;}
+ appliedSpeed=speed;
+ activeSpeedEmulator=e;
+}
+function updateSpeed(force=false){
  restoreShortcut.hidden=!settings.shortcut;saveShortcut.hidden=!settings.saveShortcut;document.body.dataset.skin=settings.skin;
  document.body.dataset.fit=settings.fit;
 
@@ -245,9 +271,16 @@ function updateSpeed(){
  speedButton.textContent=speed+'×';
  speedButton.setAttribute('aria-label','Velocidade '+speed+'×. Toque para mudar.');
  const e=emulator();
- if(e?.started){e.gameManager.setFastForwardRatio(speed);e.gameManager.toggleFastForward(speed>1?1:0)}
+ if(!e?.started||e.paused||document.hidden)return;
+ if(!force&&e===activeSpeedEmulator&&speed===appliedSpeed)return;
+ const generation=++speedGeneration;
+ appliedSpeed=null;
+ syncSpeed(e,speed,generation).catch(error=>console.error('Falha ao ajustar velocidade',error));
 }
-speedButton.onclick=()=>{settings.speed=String(Number(settings.speed)%3+1);persist();updateSpeed()};
+speedButton.onclick=()=>{settings.speed=String(Number(settings.speed)%5+1);persist();updateSpeed()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateSpeed(true)});
+const resumeAfterPause=window.resumeGame;
+window.resumeGame=()=>{resumeAfterPause();updateSpeed(true)};
 const ids=['D','A','B','L','R','Select','Start',...(isDS?['X','Y','Mic']:[])],codes={A:8,B:0,X:9,Y:1,Mic:14,L:10,R:11,Select:2,Start:3};
 const landscape=matchMedia('(orientation: landscape)');
 const buttons={},held=new Map(),visits=new Map();

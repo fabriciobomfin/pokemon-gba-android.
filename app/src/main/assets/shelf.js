@@ -1,5 +1,5 @@
 const info=JSON.parse(Android.info()),games=JSON.parse(Android.library()),systems=JSON.parse(Android.librarySystems());
-el('help').onclick=()=>{show('Como jogar');detail.append(make('p','Importe uma ROM .gba, .nds ou um ZIP e toque em Jogar. A partida abre em tela cheia. Toque em 1× para alternar a velocidade.'),make('p','Na engrenagem, toque em Salvar jogo. Voltar ao save recupera aquele instante. Para exportar os pontos de save e o progresso do cartucho, abra Mais e escolha Backup do último jogo.'))};
+el('help').onclick=()=>{show('Como jogar');detail.append(make('p','Importe uma ROM .gba, .nds ou um ZIP e toque em Jogar. A partida abre em tela cheia. Toque em 1× para alternar entre 1×, 2×, 3×, 4× e 5×. Os diálogos e as animações também aceleram; quando o jogo pedir uma resposta, toque em A para avançar.'),make('p','Na engrenagem, toque em Salvar jogo. Voltar ao save recupera aquele instante. Para exportar os pontos de save e o progresso do cartucho, abra Mais e escolha Backup do último jogo.'))};
 el('import').onclick=()=>Android.pick();el('continue').onclick=()=>Android.play();
 el('saved').hidden=el('tools').hidden=el('progress').hidden=!info.available;
 function historyDb(){

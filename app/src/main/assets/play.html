@@ -90,9 +90,18 @@ function restoreNativeSaves(fs){
   fs.writeFile('/data/saves/'+name,bytes);
  }
 }
+function configureFastForwardAudio(fs){
+ const path='/home/web_user/.config/retroarch/retroarch.cfg';
+ let cfg=new TextDecoder().decode(fs.readFile(path));
+ for(const [name,value] of [['audio_fastforward_mute','false'],['audio_fastforward_speedup','true']]){
+  const line=name+' = '+value;
+  cfg=new RegExp('^'+name+'\\s*=.*$','m').test(cfg)?cfg.replace(new RegExp('^'+name+'\\s*=.*$','m'),line):cfg+'\n'+line;
+ }
+ fs.writeFile(path,cfg+'\n');
+}
 window.EJS_ready=()=>{
  const emulator=window.EJS_emulator;
- emulator.on('saveDatabaseLoaded',restoreNativeSaves);
+ emulator.on('saveDatabaseLoaded',fs=>{restoreNativeSaves(fs);configureFastForwardAudio(fs)});
  emulator.on('saveSaveFiles',()=>{try{persistCartridgeFiles();}catch(error){console.error('Falha na cópia do cartucho',error);}});
  // Install restoration before loading the core, including a warm cached launch.
  document.querySelector('.ejs_start_button').click();
