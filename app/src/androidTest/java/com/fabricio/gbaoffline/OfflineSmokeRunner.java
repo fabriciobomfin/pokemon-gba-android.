@@ -371,13 +371,21 @@ public class OfflineSmokeRunner extends Instrumentation {
             js(app,"EJS_emulator.pause();updateCanvasCrop()");Thread.sleep(300);
             android.util.Log.i("FireGameLayout",js(app,"JSON.stringify({window:[innerWidth,innerHeight],game:el('game').getBoundingClientRect().toJSON(),canvas:EJS_emulator.canvas.getBoundingClientRect().toJSON(),buffer:[EJS_emulator.canvas.width,EJS_emulator.canvas.height],aspect:EJS_emulator.gameManager.getVideoDimensions('aspect'),fit:document.body.dataset.fit,screen:document.body.dataset.screen})"));
             capture("controls-wide.png");
-            require("true".equals(js(app,"getComputedStyle(EJS_emulator.canvas).objectFit==='cover' && getComputedStyle(EJS_emulator.canvas).imageRendering==='pixelated' && settings.fit==='cover' && document.body.dataset.screen==='full' && Math.abs(EJS_emulator.canvas.getBoundingClientRect().width-innerWidth)<2 && Math.abs(EJS_emulator.canvas.getBoundingClientRect().height-innerHeight)<2")),"Fullscreen did not fill the landscape viewport proportionally");
+            require("true".equals(js(app,"getComputedStyle(EJS_emulator.canvas).objectFit==='cover' && getComputedStyle(EJS_emulator.canvas).imageRendering==='pixelated' && settings.fit==='cover' && document.body.dataset.screen==='full' && EJS_emulator.canvas.getBoundingClientRect().width>=innerWidth && EJS_emulator.canvas.getBoundingClientRect().height>=innerHeight")),"Fullscreen did not fill the landscape viewport proportionally");
+            android.graphics.Bitmap filled=getUiAutomation().takeScreenshot();
+            require(filled!=null,"Fullscreen screenshot unavailable");
+            try{
+                for(int x:new int[]{filled.getWidth()/100,filled.getWidth()*99/100}){
+                    int pixel=filled.getPixel(x,filled.getHeight()/2);
+                    require(android.graphics.Color.red(pixel)>180 && android.graphics.Color.green(pixel)<80,"Internal GBA pillarbox remained at the edge of fullscreen");
+                }
+            }finally{filled.recycle();}
             js(app,"EJS_emulator.play();toggleSettings(false)");
             Thread.sleep(1200);
             int[] viewport=new int[2];android.util.DisplayMetrics physical=new android.util.DisplayMetrics();
             runOnMainSync(()->{app.web.getLocationOnScreen(viewport);app.getWindowManager().getDefaultDisplay().getRealMetrics(physical);});
             require(viewport[0]==0 && viewport[1]==0 && Math.abs(app.web.getHeight()-physical.heightPixels)<=1,"Immersive Android insets still reserve screen space");
-            require("true".equals(js(app,"settings.screen==='full' && settings.focus && getComputedStyle(EJS_emulator.canvas).transform==='none'")),"Fullscreen setting stretched the image");
+            require("true".equals(js(app,"settings.screen==='full' && settings.focus && getComputedStyle(EJS_emulator.canvas).objectFit==='cover' && Number(getComputedStyle(el('game').querySelector('.ejs_canvas_parent')).getPropertyValue('--gba-buffer-crop'))>1")),"Fullscreen did not crop internal buffer bars");
             capture("studio-fullscreen.png");
             js(app,"settings.fit='integer';el('pref-fit').value='integer';persist();apply()");
             waitJs(app,"(()=>{const r=el('game').querySelector('.ejs_canvas_parent').getBoundingClientRect();return Math.abs(r.width/r.height-1.5)<.01 && Math.abs(r.width*devicePixelRatio/240-Math.round(r.width*devicePixelRatio/240))<.02 && r.width<=innerWidth+1 && r.height<=innerHeight+1})()");

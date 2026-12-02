@@ -334,7 +334,15 @@ function updateCanvasCrop(){
  const box=el('game').getBoundingClientRect(),dpr=devicePixelRatio||1;
  const integer=Math.floor(Math.min(box.width*dpr/240,box.height*dpr/160));
  const root=el('game').querySelector('.ejs_canvas_parent');
- if(root){root.style.setProperty('--viewport-width',settings.fit==='integer'&&integer>=1?(integer*240/dpr)+'px':'100%');root.style.setProperty('--viewport-height',settings.fit==='integer'&&integer>=1?(integer*160/dpr)+'px':'100%');}
+ if(root){
+  root.style.setProperty('--viewport-width',settings.fit==='integer'&&integer>=1?(integer*240/dpr)+'px':'100%');
+  root.style.setProperty('--viewport-height',settings.fit==='integer'&&integer>=1?(integer*160/dpr)+'px':'100%');
+  // EmulatorJS renders the 3:2 GBA frame inside a wider canvas buffer.
+  // Crop that internal pillarbox with a uniform scale, preserving pixel shape.
+  const gameAspect=Number(e.gameManager?.getVideoDimensions('aspect'))||1.5;
+  const bufferAspect=canvas.width/canvas.height||gameAspect;
+  root.style.setProperty('--gba-buffer-crop',String(Math.max(1,bufferAspect/gameAspect)));
+ }
  if(observedCanvas!==canvas){observedCanvas=canvas;new MutationObserver(updateCanvasCrop).observe(canvas,{attributes:true,attributeFilter:['width','height']});}
 }
 function apply(){

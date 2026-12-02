@@ -57,7 +57,7 @@ body:not(.editing) #console .pad.pressed{box-shadow:inset 0 3px 8px #0005;filter
 /* Fill the viewport proportionally; integer mode preserves complete pixel geometry. */
 body[data-system=gba] #game .ejs_canvas_parent{position:absolute!important;inset:auto!important;width:var(--viewport-width,100%)!important;height:var(--viewport-height,100%)!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;border:0!important;border-radius:0!important}
 body[data-system=gba] #game canvas{object-fit:contain!important;transform:none!important}
-body[data-system=gba][data-fit=cover] #game canvas{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;image-rendering:pixelated!important;transform:none!important}
+body[data-system=gba][data-fit=cover] #game canvas{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;image-rendering:pixelated!important;transform:scale(var(--gba-buffer-crop,1))!important;transform-origin:center!important}
 body[data-screen=full] #game,body[data-screen=full] #console{max-height:none;max-width:none;margin:0}
 body.focus[data-screen=full]{padding:0}
 body.focus[data-screen=full] #game{inset:0!important;width:100%!important;height:100%!important;aspect-ratio:auto}
