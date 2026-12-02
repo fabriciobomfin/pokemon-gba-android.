@@ -24,8 +24,7 @@
 body .floating-tool,body:not(.focus) #speed-button,body #reopen{display:grid;place-items:center;position:fixed!important;right:auto;transform:translate(-50%,-50%);width:48px;height:44px;z-index:22;touch-action:none}.floating-tool[hidden]{display:none!important}#settings-toggle{display:none}.editing #console~button:not(.floating-tool){top:auto!important;bottom:1px}
 body[data-skin=cross] .pad.cross{border-radius:14%;background:linear-gradient(90deg,transparent 31%,var(--line) 31% 69%,transparent 69%),linear-gradient(transparent 31%,var(--line) 31% 69%,transparent 69%);border:0}
 body[data-skin=arcade] .pad{border-radius:12px;box-shadow:inset 0 -5px 0 #0005}body[data-skin=arcade] .cross{background:var(--panel);border:3px solid var(--accent)}
-#game{overflow:hidden}body[data-fit=cover] #game canvas,body[data-fit=fill] #game canvas{position:absolute!important;left:50%!important;top:50%!important;max-width:none!important;max-height:none!important;transform:translate(-50%,-50%)!important}
-body[data-fit=cover] #game canvas{width:max(100cqw,150cqh)!important;height:max(100cqh,66.667cqw)!important}body[data-fit=fill] #game canvas{width:100%!important;height:100%!important}#game .ejs_canvas_parent{container-type:size}
+#game{overflow:hidden}#game .ejs_canvas_parent{container-type:size}
 .ejs_virtualGamepad_center,.ejs_virtualGamepad_button,.ejs_menu_button,.ejs_virtualGamepad{display:none!important}
 
 /* Consistent, theme-aware game shortcuts. The legacy EmulatorJS menu is unused. */
@@ -47,9 +46,6 @@ body.focus[data-screen=full] #console{inset:0}body[data-screen=full] #console .p
 @media(max-height:430px) and (orientation:landscape){body:not(.focus)[data-screen=full] #game,body:not(.focus)[data-screen=full] #console{top:50px}#layout-editor{width:min(350px,calc(100vw - 20px));padding:8px 12px}#layout-editor small{margin:3px 0}}
 body #reopen.floating-tool{display:grid;place-items:center}
 
-/* Remove letterboxing inside the emulation framebuffer before fitting its image. */
-body[data-fit=fill] #game canvas{width:100%!important;height:100%!important;object-fit:fill!important;transform:translate(-50%,-50%) scale(var(--crop-x,1),var(--crop-y,1))!important}
-body[data-fit=cover] #game canvas{width:max(100cqw,150cqh)!important;height:max(100cqh,66.667cqw)!important;object-fit:fill!important;transform:translate(-50%,-50%) scale(var(--crop-x,1),var(--crop-y,1))!important}
 
 .shelf{padding-bottom:100px}.shelf h2{font-size:20px}
 #home-nav{position:fixed;z-index:4;bottom:0;inset-inline:0;margin:auto;width:min(100%,700px);display:flex;justify-content:space-around;background:var(--panel);border-top:1px solid var(--line);padding:5px 8px max(5px,env(safe-area-inset-bottom))}

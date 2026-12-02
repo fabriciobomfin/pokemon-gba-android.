@@ -363,27 +363,28 @@ public class OfflineSmokeRunner extends Instrumentation {
             require("true".equals(js(app,"document.documentElement.dataset.theme==='dourado' && read('fire-game-theme','')==='dourado' && getComputedStyle(buttons.A).backgroundColor===getComputedStyle(el('save-point')).backgroundColor && scaleFor('reopen')===1.3")),"Unified theme or shortcut scaling failed");
             require("true".equals(js(app,"el('control-opacity').value=35;el('control-opacity').dispatchEvent(new Event('input'));settings.contrast=true;apply();Math.abs(parseFloat(getComputedStyle(buttons.A).opacity)-.35)<.01 && Math.abs(parseFloat(getComputedStyle(el('reopen')).opacity)-.35)<.01")),"Control opacity ignored");
             js(app,"settings.contrast=false;apply()");
-            js(app,"settings.screen='console';settings.fit='immersive';settings.orientation='horizontal';apply();persist()");
+            require("true".equals(js(app,"!el('pref-screen') && !el('screen-choice-console') && [...el('pref-fit').options].map(o=>o.value).join()==='cover,integer'")),"Obsolete screen choices still appear");
+            js(app,"settings.fit='cover';settings.orientation='horizontal';apply();persist()");
             waitJs(app,"innerWidth>innerHeight && Math.abs(el('game').getBoundingClientRect().width-innerWidth)<2 && Math.abs(el('game').getBoundingClientRect().height-innerHeight)<2");
             Thread.sleep(1200);js(app,"window.layoutFrame=EJS_emulator.gameManager.getFrameNum()");
             waitJs(app,"EJS_emulator.gameManager.getFrameNum()>window.layoutFrame+3");
             js(app,"EJS_emulator.pause();updateCanvasCrop()");Thread.sleep(300);
             android.util.Log.i("FireGameLayout",js(app,"JSON.stringify({window:[innerWidth,innerHeight],game:el('game').getBoundingClientRect().toJSON(),canvas:EJS_emulator.canvas.getBoundingClientRect().toJSON(),buffer:[EJS_emulator.canvas.width,EJS_emulator.canvas.height],aspect:EJS_emulator.gameManager.getVideoDimensions('aspect'),fit:document.body.dataset.fit,screen:document.body.dataset.screen})"));
             capture("controls-wide.png");
-            require("true".equals(js(app,"getComputedStyle(EJS_emulator.canvas).objectFit==='contain' && settings.fit==='immersive' && document.body.dataset.screen==='full'")),"Fullscreen must preserve complete image");
-            js(app,"EJS_emulator.play();el('screen-choice-full').click();toggleSettings(false)");
+            require("true".equals(js(app,"getComputedStyle(EJS_emulator.canvas).objectFit==='cover' && getComputedStyle(EJS_emulator.canvas).imageRendering==='pixelated' && settings.fit==='cover' && document.body.dataset.screen==='full' && Math.abs(EJS_emulator.canvas.getBoundingClientRect().width-innerWidth)<2 && Math.abs(EJS_emulator.canvas.getBoundingClientRect().height-innerHeight)<2")),"Fullscreen did not fill the landscape viewport proportionally");
+            js(app,"EJS_emulator.play();toggleSettings(false)");
             Thread.sleep(1200);
             int[] viewport=new int[2];android.util.DisplayMetrics physical=new android.util.DisplayMetrics();
             runOnMainSync(()->{app.web.getLocationOnScreen(viewport);app.getWindowManager().getDefaultDisplay().getRealMetrics(physical);});
             require(viewport[0]==0 && viewport[1]==0 && Math.abs(app.web.getHeight()-physical.heightPixels)<=1,"Immersive Android insets still reserve screen space");
-            require("true".equals(js(app,"settings.screen==='full' && settings.focus && el('screen-choice-full').getAttribute('aria-pressed')==='true' && getComputedStyle(EJS_emulator.canvas).transform==='none'")),"Fullscreen preset stretched the image");
+            require("true".equals(js(app,"settings.screen==='full' && settings.focus && getComputedStyle(EJS_emulator.canvas).transform==='none'")),"Fullscreen setting stretched the image");
             capture("studio-fullscreen.png");
             js(app,"settings.fit='integer';el('pref-fit').value='integer';persist();apply()");
             waitJs(app,"(()=>{const r=el('game').querySelector('.ejs_canvas_parent').getBoundingClientRect();return Math.abs(r.width/r.height-1.5)<.01 && Math.abs(r.width*devicePixelRatio/240-Math.round(r.width*devicePixelRatio/240))<.02 && r.width<=innerWidth+1 && r.height<=innerHeight+1})()");
             Thread.sleep(600);capture("studio-integer.png");
-            js(app,"settings.screen='console';settings.fit='contain';settings.orientation='vertical';apply();persist();el('save-shortcut').click()");
-            waitJs(app,"innerHeight>innerWidth && Math.abs(el('game').getBoundingClientRect().width/el('game').getBoundingClientRect().height-1.5)<.05");
-            require("true".equals(js(app,"buttons.A.getBoundingClientRect().top>el('game').getBoundingClientRect().bottom && buttons.D.getBoundingClientRect().top>el('game').getBoundingClientRect().bottom && el('reopen').getBoundingClientRect().top>=el('game').getBoundingClientRect().bottom")),"Portrait controls overlap the game");
+            js(app,"settings.fit='integer';settings.orientation='vertical';apply();persist();el('save-shortcut').click()");
+            waitJs(app,"innerHeight>innerWidth && el('game').getBoundingClientRect().width>0 && el('game').getBoundingClientRect().height>0");
+            require("true".equals(js(app,"getComputedStyle(EJS_emulator.canvas).objectFit==='contain' && document.body.dataset.screen==='full' && buttons.A.getBoundingClientRect().width>0 && buttons.D.getBoundingClientRect().width>0")),"Portrait game or controls disappeared");
             js(app,"EJS_emulator.pause()");Thread.sleep(1000);capture("portrait.png");js(app,"EJS_emulator.play()");
             // The new on-screen save shortcut creates a checkpoint.
 

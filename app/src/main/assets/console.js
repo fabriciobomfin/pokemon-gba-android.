@@ -1,14 +1,18 @@
 const deck=el('console'),panel=el('settings-panel'),profileKey='pocket:'+rom.id;
 deck.setAttribute('aria-label',isDS?'Controle Nintendo DS':'Controle GBA');
-const defaults={skin:'round',accent:'tema',focus:true,theme:'ameixa',orientation:'horizontal',preset:'classic',volume:75,filter:'original',brightness:100,saturation:100,fit:'contain',speed:'1',interval:1,positions:{},sizes:{},screen:'full',haptic:true};
+const defaults={skin:'round',accent:'tema',focus:true,theme:'ameixa',orientation:'horizontal',preset:'classic',volume:75,filter:'original',brightness:100,saturation:100,fit:isDS?'contain':'cover',speed:'1',interval:1,positions:{},sizes:{},screen:'full',haptic:true};
 let settings=Object.assign({},defaults,read(profileKey,{})),editing=false,activeSeconds=0;
+const oldScreen=settings.screen,oldFit=settings.fit;
 // Profiles written by older versions may contain an invalid speed.
 if(!Number.isInteger(Number(settings.speed))||Number(settings.speed)<1||Number(settings.speed)>5)settings.speed='1';
-// Restore this ROM's orientation instead of overwriting its profile.
-if(['cover','fill'].includes(settings.fit))settings.fit='contain';
+// Keep this ROM's orientation while removing a Console layout that could hide the game.
+if(settings.screen!=='full'){settings.screen='full';settings.focus=true;}
+if(isDS)settings.fit='contain';
+else if(settings.fit!=='integer')settings.fit='cover';
 if(settings.batterySaveVersion!==1){settings.interval=1;settings.batterySaveVersion=1;}
 settings.positions=settings.positions||{};settings.sizes=settings.sizes||{};
 settings.theme=read('fire-game-theme',settings.theme);delete settings.accent;
+if(settings.screen!==oldScreen||settings.fit!==oldFit)persist();
 // Older floating shortcuts had unrelated positions; align just those once.
 if(settings.toolsVersion!==2){for(const layout of Object.values(settings.positions))for(const id of ['reopen','speed-button','restore-shortcut','save-shortcut'])delete layout[id];settings.toolsVersion=2;persist();}
 if(isDS&&settings.dsScreenVersion!==1){settings.dsMode='single';settings.dsActive='top';settings.screen='full';settings.focus=true;settings.dsScreenVersion=1;persist();}
@@ -164,9 +168,8 @@ setting('skin','Design do controle',choices('round|Disco','cross|Cruz clássica'
 setting('preset','Posição dos botões',choices('classic|Clássica','left|Canhoto','compact|Compacta'));
 setting('theme','Tema completo',Object.entries(themes).map(([id,theme])=>[id,theme.name]));
 setting('orientation','Orientação',choices('auto|Automática','vertical|Em pé','horizontal|Deitado'));
-setting('screen','Modo de tela',choices('console|Console · controles separados','full|Tela cheia · imagem máxima'));
 if(isDS){setting('dsMode','Telas do Nintendo DS',choices('single|Uma tela ampliada','overlay|Segunda tela em janela','dual|Duas telas lado a lado / empilhadas'));setting('dsWindowSize','Tamanho da janela DS',[18,45,1],'range');}
-setting('fit','Enquadramento',isDS?choices('contain|Proporção original'):choices('contain|Máximo · imagem inteira','integer|Pixels exatos · escala inteira'));
+if(!isDS)setting('fit','Enquadramento',choices('cover|Tela cheia · sem deformar','integer|Pixels exatos · imagem inteira'));
 setting('filter','Imagem',choices('original|Original','lcd|LCD','crt|CRT','mono|Monocromática','warm|Quente'));
 setting('brightness','Brilho da imagem',[50,150,5],'range');setting('saturation','Intensidade das cores',[0,170,5],'range');
 setting('volume','Volume',[0,100,5],'range');
@@ -191,7 +194,7 @@ for(const id of ['reopen','settings-toggle']){
  button.setAttribute('aria-label','Configurações do jogo');
  button.setAttribute('aria-controls','settings-panel');button.setAttribute('aria-expanded','false');
 }
-addCategory('Tela e vídeo','screen',[...(isDS?['pref-dsMode','pref-dsWindowSize']:[]),'pref-screen','pref-focus','pref-orientation','pref-fit','pref-filter','sharp-image','pref-brightness','pref-saturation']);
+addCategory('Tela e vídeo','screen',[...(isDS?['pref-dsMode','pref-dsWindowSize']:[]),'pref-focus','pref-orientation',...(!isDS?['pref-fit']:[]),'pref-filter','sharp-image','pref-brightness','pref-saturation']);
 addCategory('Áudio','sound',['pref-volume','pref-mute']);
 addCategory('Controles','controller',['pref-shortcut','pref-saveShortcut','pref-skin','pref-preset','control-size','control-opacity','show-controls','pref-haptic','pref-swap','pref-diagonal'],[move,reset]);
 addCategory('Aparência e acessibilidade','palette',['pref-theme','pref-contrast','pref-bigtext']);
@@ -219,7 +222,7 @@ function placeTools(){
  const centers=new Map();
  visible.forEach((button,i)=>{centers.set(button.id,offset+widths[i]/2);offset+=widths[i]+8;});
  const rowMargin=Math.max(23,...widths.map(width=>width/2))+8;
- const rowTop=!landscape.matches&&document.body.dataset.screen==='console'?el('game').getBoundingClientRect().bottom+rowMargin:rowMargin;
+ const rowTop=rowMargin;
  for(const button of floats){
   const pos=settings.positions[keyLayout()]?.[button.id];
   const scale=scaleFor(button.id),margin=26*scale;
@@ -323,17 +326,7 @@ for(const id of ids){const b=make('button',id==='D'?'':id==='Mic'?'Mic':id);b.cl
  b.onpointermove=e=>{if(b.hasPointerCapture(e.pointerId))update(e)};
  b.onlostpointercapture=e=>{inputs(e.pointerId,[]);b.classList.remove('pressed');for(const mark of b.children)mark.classList.remove('lit');if(editing)persist()}
 }
-const screenChoices=make('section');screenChoices.id='screen-choices';
-const screenLabel=make('small','COMO VOCÊ QUER JOGAR?');screenChoices.append(screenLabel);
-const screenOptions=make('div');
-for(const [mode,title,caption,icon] of [['console','Console','Controles em área própria','controller'],['full','Tela cheia','Imagem inteira, no máximo','expand']]){
- const button=action('',()=>{settings.screen=mode;settings.fit='contain';settings.focus=mode==='full';el('pref-screen').value=mode;el('pref-fit').value='contain';el('pref-focus').checked=settings.focus;persist();apply()});
- button.id='screen-choice-'+mode;button.append(sectionIcon(icon),make('strong',title),make('span',caption));screenOptions.append(button);
-}
-screenChoices.append(screenOptions);panel.querySelector('.panel-head').after(screenChoices);
-const frameNote=make('p','GBA • 3:2 · A imagem inteira é ampliada sem corte ou distorção. Em telas mais largas, as faixas laterais preservam o jogo completo.');frameNote.id='frame-note';if(!isDS)el('pref-fit').closest('.setting').append(frameNote);
-function updateScreenChoices(){for(const mode of ['console','full'])el('screen-choice-'+mode).setAttribute('aria-pressed',String(document.body.dataset.screen===mode));}
-el('pref-screen').addEventListener('input',()=>{if(settings.screen==='full'){settings.focus=true;el('pref-focus').checked=true;}settings.fit='contain';el('pref-fit').value='contain';persist();apply()});
+if(!isDS){const frameNote=make('p','Tela cheia preenche a área sem esticar os pixels: em telas largas, parte das bordas superior e inferior fica fora da área visível. Pixels exatos mostra a imagem inteira com barras laterais.');frameNote.id='frame-note';el('pref-fit').closest('.setting').append(frameNote);}
 let observedCanvas;
 function updateCanvasCrop(){
  const e=emulator(),canvas=e?.canvas;if(!canvas)return;
@@ -342,22 +335,18 @@ function updateCanvasCrop(){
  const integer=Math.floor(Math.min(box.width*dpr/240,box.height*dpr/160));
  const root=el('game').querySelector('.ejs_canvas_parent');
  if(root){root.style.setProperty('--viewport-width',settings.fit==='integer'&&integer>=1?(integer*240/dpr)+'px':'100%');root.style.setProperty('--viewport-height',settings.fit==='integer'&&integer>=1?(integer*160/dpr)+'px':'100%');}
- const aspect=Number(e.gameManager?.getVideoDimensions('aspect'))||1.5;
- const bufferAspect=canvas.width/canvas.height||aspect;
- canvas.style.setProperty('--crop-x',Math.max(1,bufferAspect/aspect));
- canvas.style.setProperty('--crop-y',Math.max(1,aspect/bufferAspect));
  if(observedCanvas!==canvas){observedCanvas=canvas;new MutationObserver(updateCanvasCrop).observe(canvas,{attributes:true,attributeFilter:['width','height']});}
 }
 function apply(){
- applyTheme(settings.theme);write('fire-game-theme',settings.theme);document.body.dataset.screen=settings.fit==='immersive'?'full':settings.screen;
+ applyTheme(settings.theme);write('fire-game-theme',settings.theme);document.body.dataset.screen='full';
  for(const key of ['focus','contrast','bigtext'])document.body.classList.toggle(key,!!settings[key]);document.body.classList.toggle('scan',['lcd','crt'].includes(settings.filter));
- const canvas=emulator()?.canvas;if(canvas){canvas.style.setProperty('object-fit','contain','important');canvas.style.setProperty('image-rendering',el('sharp-image').checked?'pixelated':'auto','important');canvas.style.filter='brightness('+settings.brightness+'%) saturate('+settings.saturation+'%) '+({mono:'grayscale(1)',warm:'sepia(.35)',lcd:'contrast(.9)',crt:'contrast(1.18)'}[settings.filter]||'')}
+ const canvas=emulator()?.canvas;if(canvas){canvas.style.setProperty('object-fit',!isDS&&settings.fit==='cover'?'cover':'contain','important');canvas.style.setProperty('image-rendering',settings.fit==='cover'||el('sharp-image').checked?'pixelated':'auto','important');canvas.style.filter='brightness('+settings.brightness+'%) saturate('+settings.saturation+'%) '+({mono:'grayscale(1)',warm:'sepia(.35)',lcd:'contrast(.9)',crt:'contrast(1.18)'}[settings.filter]||'')}
  Android.orientation(settings.orientation==='vertical'?1:settings.orientation==='horizontal'?2:0);Android.immersive(!!settings.focus);
  const e=emulator();
  applyDSDisplay();
  if(e?.started){e.volume=settings.mute?0:settings.volume/100;e.setVolume(e.volume)}
  updateSpeed()
- updateCanvasCrop();place();updateScreenChoices()
+ updateCanvasCrop();place()
 }
 landscape.addEventListener('change',apply);
 el('sharp-image').addEventListener('change',apply);el('control-size').addEventListener('input',place);
