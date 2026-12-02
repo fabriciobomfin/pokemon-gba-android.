@@ -261,6 +261,7 @@ public class OfflineSmokeRunner extends Instrumentation {
                 js(app,"Android.play()");
                 waitJs(app,"window.EJS_emulator?.started && EJS_emulator.gameManager.getFrameNum()>120");
                 require("true".equals(js(app,"innerHeight>innerWidth && settings.orientation==='vertical'")),"Reopened game must restore portrait profile");
+                waitJs(app,"settings.speed==='3' && appliedSpeed===3 && EJS_emulator.isFastForward");
                 js(app,"EJS_emulator.pause()");
                 Thread.sleep(1000);
                 android.graphics.Bitmap image=getUiAutomation().takeScreenshot();
@@ -336,6 +337,15 @@ public class OfflineSmokeRunner extends Instrumentation {
             require("true".equals(js(app,"document.querySelectorAll('#console button.pad').length===7 && document.querySelector('#console .action').getBoundingClientRect().width>30")),"Touch controls missing");
             require("true".equals(js(app,"document.body.classList.contains('focus') && !document.getElementById('app-header').offsetHeight && document.getElementById('speed-button').offsetHeight>=40")), "Fullscreen and speed shortcut missing");
             require("true".equals(js(app,"var speedBtn=document.getElementById('speed-button'); speedBtn.click(); speedBtn.textContent==='2×' && document.getElementById('settings-panel').hidden")), "Direct speed change failed");
+            waitJs(app,"appliedSpeed===2 && EJS_emulator.isFastForward");
+            require("true".equals(js(app,"new TextDecoder().decode(EJS_emulator.gameManager.FS.readFile('/home/web_user/.config/retroarch/retroarch.cfg')).includes('audio_fastforward_mute = false')")),"Fast-forward audio was muted");
+            js(app,"window.speedCalls=[];var gm=EJS_emulator.gameManager;for(const name of ['toggleFastForward','setFastForwardRatio']){const original=gm[name].bind(gm);gm[name]=value=>{speedCalls.push([name,value,gm.getFrameNum()]);return original(value)}};speedBtn.click()");
+            waitJs(app,"appliedSpeed===3 && EJS_emulator.isFastForward");
+            require("true".equals(js(app,"speedCalls.some(([name,value])=>name==='setFastForwardRatio'&&value===3) && speedCalls.some(([name,value])=>name==='toggleFastForward'&&value===0) && speedCalls.some(([name,value])=>name==='toggleFastForward'&&value===1) && speedCalls.find(([name,value])=>name==='toggleFastForward'&&value===1)[2]>speedCalls.find(([name,value])=>name==='toggleFastForward'&&value===0)[2]")),"Changing from 2× to 3× did not release fast-forward for a core frame");
+            js(app,"speedBtn.click();speedBtn.click()");
+            waitJs(app,"settings.speed==='5' && appliedSpeed===5 && speedBtn.textContent==='5×'");
+            js(app,"speedBtn.click()");waitJs(app,"settings.speed==='1' && appliedSpeed===1 && !EJS_emulator.isFastForward");
+            js(app,"speedBtn.click();speedBtn.click()");waitJs(app,"settings.speed==='3' && appliedSpeed===3 && EJS_emulator.isFastForward");
             require("true".equals(js(app,"document.getElementById('reopen').click(); !!document.querySelector('#reopen svg path') && document.querySelectorAll('.category summary svg path').length===6 && !!el('pref-hudBattery') && !!el('pref-hudClock') && !!el('pref-hudPerformance') && !document.getElementById('settings-panel').hidden && !document.querySelector('.category[open]')")), "Settings overview failed");
             js(app,"EJS_emulator.pause()");Thread.sleep(1400);capture("studio-settings.png");js(app,"EJS_emulator.play()");
             require("true".equals(js(app,"(()=>{const p=el('settings-panel'),r=p.getBoundingClientRect();return p.contains(document.elementFromPoint(r.left+r.width/2,r.top+40))})()")),"Settings panel is obscured");
