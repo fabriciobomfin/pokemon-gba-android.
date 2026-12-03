@@ -361,6 +361,7 @@ function paintBackdrop(time){
   lastBackdrop=time;
   const source=emulator()?.canvas;
   if(source?.width&&source?.height){try{
+   if(!backdrop.isConnected)el('game').prepend(backdropVideo,backdrop);
    if(!videoAttached&&typeof source.captureStream==='function'){
     videoAttached=true;
     backdropVideo.srcObject=source.captureStream(12);
