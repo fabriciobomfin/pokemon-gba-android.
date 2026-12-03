@@ -59,9 +59,11 @@ body[data-system=gba] #game .ejs_canvas_parent{position:absolute!important;inset
 body[data-system=gba] #game canvas{object-fit:contain!important;transform:none!important}
 body[data-system=gba] #game .ejs_parent{background:transparent!important}
 body[data-system=gba] #game .ejs_canvas_parent canvas{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;transform:none!important}
-body[data-system=gba] #game-backdrop{position:absolute!important;inset:-35px!important;width:calc(100% + 70px)!important;height:calc(100% + 70px)!important;object-fit:cover!important;filter:blur(28px) brightness(.72) saturate(.85);transform:scale(1.05)!important;opacity:.9;pointer-events:none;z-index:0}
-body[data-system=gba][data-fit=integer] #game-backdrop{display:none!important}
-body[data-system=gba] #game .ejs_parent{position:relative;z-index:1}
+body[data-system=gba] #game-backdrop,body[data-system=gba] #game-backdrop-video{position:absolute!important;inset:-35px!important;width:calc(100% + 70px)!important;height:calc(100% + 70px)!important;object-fit:cover!important;filter:blur(28px) brightness(.72) saturate(.85);pointer-events:none;z-index:1}
+body[data-system=gba] #game-backdrop-video{transform:scale(1.2)!important}
+body[data-system=gba][data-fit=integer] #game-backdrop,body[data-system=gba][data-fit=integer] #game-backdrop-video{display:none!important}
+body[data-system=gba] #game .ejs_parent{background:transparent!important}
+body[data-system=gba] #game .ejs_canvas_parent{z-index:2}
 body[data-system=gba] #game .pad,body[data-system=nds] #game .pad{outline:none;-webkit-tap-highlight-color:transparent}
 #console .pad{-webkit-tap-highlight-color:transparent;outline:none;user-select:none;-webkit-user-select:none}
 #console .pad:focus-visible{outline:2px solid var(--accent);outline-offset:3px}

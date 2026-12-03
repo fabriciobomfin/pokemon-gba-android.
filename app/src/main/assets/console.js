@@ -352,12 +352,20 @@ for(const id of ids){const b=make('button',id==='D'?'':id==='Mic'?'Mic':id);b.cl
 if(!isDS){const frameNote=make('p','O GBA tem imagem 3:2. Para não cortar nem deformar o jogo em celulares largos, as laterais acompanham as cores da imagem. Pixels exatos mantém a escala inteira.');frameNote.id='frame-note';el('pref-fit').closest('.setting').append(frameNote);}
 const backdrop=!isDS?make('canvas'):null;
 if(backdrop){backdrop.id='game-backdrop';backdrop.width=48;backdrop.height=32;backdrop.setAttribute('aria-hidden','true');el('game').prepend(backdrop);}
+const backdropVideo=!isDS?make('video'):null;
+if(backdropVideo){backdropVideo.id='game-backdrop-video';backdropVideo.muted=true;backdropVideo.autoplay=true;backdropVideo.playsInline=true;backdropVideo.setAttribute('aria-hidden','true');el('game').prepend(backdropVideo);}
+let videoAttached=false;
 let lastBackdrop=0;
 function paintBackdrop(time){
  if(backdrop&&settings.fit==='ambient'&&time-lastBackdrop>120){
   lastBackdrop=time;
   const source=emulator()?.canvas;
   if(source?.width&&source?.height){try{
+   if(!videoAttached&&typeof source.captureStream==='function'){
+    videoAttached=true;
+    backdropVideo.srcObject=source.captureStream(12);
+    backdropVideo.play().catch(error=>console.warn('Vídeo do fundo indisponível',error));
+   }
    const ctx=backdrop.getContext('2d',{alpha:false});
    const videoAspect=Number(emulator().gameManager?.getVideoDimensions('aspect'))||1.5;
    const contentWidth=Math.min(source.width,source.height*videoAspect);
@@ -386,7 +394,7 @@ function updateCanvasCrop(){
 function apply(){
  applyTheme(settings.theme);write('fire-game-theme',settings.theme);document.body.dataset.screen='full';
  for(const key of ['focus','contrast','bigtext'])document.body.classList.toggle(key,!!settings[key]);document.body.classList.toggle('scan',['lcd','crt'].includes(settings.filter));
- const canvas=emulator()?.canvas;if(canvas){canvas.style.setProperty('object-fit',!isDS?'cover':'contain','important');canvas.style.setProperty('image-rendering',el('sharp-image').checked?'pixelated':'auto','important');canvas.style.filter='brightness('+settings.brightness+'%) saturate('+settings.saturation+'%) '+({mono:'grayscale(1)',warm:'sepia(.35)',lcd:'contrast(.9)',crt:'contrast(1.18)'}[settings.filter]||'')}
+ const canvas=emulator()?.canvas;if(canvas){canvas.style.setProperty('object-fit',!isDS?'cover':'contain','important');canvas.style.setProperty('image-rendering',!isDS||el('sharp-image').checked?'pixelated':'auto','important');canvas.style.filter='brightness('+settings.brightness+'%) saturate('+settings.saturation+'%) '+({mono:'grayscale(1)',warm:'sepia(.35)',lcd:'contrast(.9)',crt:'contrast(1.18)'}[settings.filter]||'')}
  Android.orientation(settings.orientation==='vertical'?1:settings.orientation==='horizontal'?2:0);Android.immersive(!!settings.focus);
  const e=emulator();
  applyDSDisplay();
