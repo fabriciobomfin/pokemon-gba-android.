@@ -80,6 +80,8 @@ body[data-skin=minimal] #console .pad{background:color-mix(in srgb,var(--base) 5
 body[data-skin=minimal] #console .pad.action{border-color:var(--accent);color:var(--accent)}
 body[data-skin=minimal] #console .pad.cross{background:transparent;border-color:var(--paper)}
 body[data-screen=full] #game,body[data-screen=full] #console{max-height:none;max-width:none;margin:0}
+/* Keep the touch layer above the emulator's own canvas stacking context. */
+body[data-screen=full] #console{z-index:3}
 body.focus[data-screen=full]{padding:0}
 body.focus[data-screen=full] #game{inset:0!important;width:100%!important;height:100%!important;aspect-ratio:auto}
 body.focus[data-screen=full] #console{inset:0!important}
