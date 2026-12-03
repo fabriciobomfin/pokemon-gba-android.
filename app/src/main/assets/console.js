@@ -1,6 +1,6 @@
 const deck=el('console'),panel=el('settings-panel'),profileKey='pocket:'+rom.id;
 deck.setAttribute('aria-label',isDS?'Controle Nintendo DS':'Controle GBA');
-const defaults={skin:'round',accent:'tema',focus:true,theme:'ameixa',orientation:'horizontal',preset:'classic',volume:75,filter:'original',brightness:100,saturation:100,fit:isDS?'contain':'cover',speed:'1',interval:1,positions:{},sizes:{},screen:'full',haptic:true};
+const defaults={skin:'round',accent:'tema',focus:true,theme:'ameixa',orientation:'horizontal',preset:'classic',volume:75,filter:'original',brightness:100,saturation:100,fit:isDS?'contain':'ambient',speed:'1',interval:1,positions:{},sizes:{},screen:'full',haptic:true};
 let settings=Object.assign({},defaults,read(profileKey,{})),editing=false,activeSeconds=0;
 const oldScreen=settings.screen,oldFit=settings.fit;
 // Profiles written by older versions may contain an invalid speed.
@@ -8,7 +8,7 @@ if(!Number.isInteger(Number(settings.speed))||Number(settings.speed)<1||Number(s
 // Keep this ROM's orientation while removing a Console layout that could hide the game.
 if(settings.screen!=='full'){settings.screen='full';settings.focus=true;}
 if(isDS)settings.fit='contain';
-else if(settings.fit!=='integer')settings.fit='cover';
+else if(settings.fit!=='integer')settings.fit='ambient';
 if(settings.batterySaveVersion!==1){settings.interval=1;settings.batterySaveVersion=1;}
 settings.positions=settings.positions||{};settings.sizes=settings.sizes||{};
 settings.theme=read('fire-game-theme',settings.theme);delete settings.accent;
@@ -164,12 +164,12 @@ resizeInput.oninput=()=>{settings.sizes[selectedControl]=Number(resizeInput.valu
 const choices=(...items)=>items.map(item=>item.split('|'));
 setting('shortcut','Voltar ao save na tela',[],'checkbox');
 setting('saveShortcut','Salvar jogo na tela',[],'checkbox');
-setting('skin','Design do controle',choices('round|Disco','cross|Cruz clássica','arcade|Arcade'));
+setting('skin','Design do controle',choices('round|Disco','cross|Cruz clássica','arcade|Arcade','glass|Vidro fosco','retro|Retrô GBA','minimal|Minimalista'));
 setting('preset','Posição dos botões',choices('classic|Clássica','left|Canhoto','compact|Compacta'));
 setting('theme','Tema completo',Object.entries(themes).map(([id,theme])=>[id,theme.name]));
 setting('orientation','Orientação',choices('auto|Automática','vertical|Em pé','horizontal|Deitado'));
 if(isDS){setting('dsMode','Telas do Nintendo DS',choices('single|Uma tela ampliada','overlay|Segunda tela em janela','dual|Duas telas lado a lado / empilhadas'));setting('dsWindowSize','Tamanho da janela DS',[18,45,1],'range');}
-if(!isDS)setting('fit','Enquadramento',choices('cover|Tela cheia · sem deformar','integer|Pixels exatos · imagem inteira'));
+if(!isDS)setting('fit','Enquadramento',choices('ambient|Jogo inteiro · laterais dinâmicas','integer|Pixels exatos · escala inteira'));
 setting('filter','Imagem',choices('original|Original','lcd|LCD','crt|CRT','mono|Monocromática','warm|Quente'));
 setting('brightness','Brilho da imagem',[50,150,5],'range');setting('saturation','Intensidade das cores',[0,170,5],'range');
 setting('volume','Volume',[0,100,5],'range');
@@ -301,10 +301,28 @@ function place(){
 }
 function directionCodes(x,y,diagonal){
  const ax=Math.abs(x),ay=Math.abs(y);
- if(Math.max(ax,ay)<.07)return [];
+ if(Math.max(ax,ay)<.04)return [];
  const horizontal=x<0?6:7,vertical=y<0?4:5;
  if(diagonal&&Math.min(ax,ay)>.63*Math.max(ax,ay))return [horizontal,vertical];
  return ax>ay?[horizontal]:[vertical];
+}
+const actionPointers=new Map();
+function actionAt(x,y,origin){
+ let chosen=origin,distance=Infinity;
+ for(const id of ['A','B','X','Y']){
+  const candidate=buttons[id];if(!candidate)continue;
+  const r=candidate.getBoundingClientRect(),padding=14;
+  if(x<r.left-padding||x>r.right+padding||y<r.top-padding||y>r.bottom+padding)continue;
+  const d=Math.hypot(x-(r.left+r.right)/2,y-(r.top+r.bottom)/2);
+  if(d<distance){chosen=id;distance=d;}
+ }
+ return chosen;
+}
+function actionVisual(pointer,id){
+ const previous=actionPointers.get(pointer);
+ if(previous===id)return;
+ if(id)actionPointers.set(pointer,id);else actionPointers.delete(pointer);
+ for(const name of [previous,id])if(name&&buttons[name])buttons[name].classList.toggle('pressed',[...actionPointers.values()].includes(name));
 }
 for(const id of ids){const b=make('button',id==='D'?'':id==='Mic'?'Mic':id);b.className='pad '+(id==='D'?'cross':['A','B','X','Y'].includes(id)?'action':'slim');b.setAttribute('aria-label',id==='D'?'Direcional':id);deck.append(b);buttons[id]=b;
  if(id==='D'){
@@ -315,18 +333,40 @@ for(const id of ids){const b=make('button',id==='D'?'':id==='Mic'?'Mic':id);b.cl
  function update(event){
  if(editing){selectControl(id);const r=deck.getBoundingClientRect(),group=settings.positions[keyLayout()]||(settings.positions[keyLayout()]={});group[id]=[100*(event.clientX-r.left)/r.width,100*(event.clientY-r.top)/r.height];place();return}
  if(!emulator()?.started)return;
- if(id!=='D'){inputs(event.pointerId,[codes[settings.swap&&id==='A'?'B':settings.swap&&id==='B'?'A':id]]);return}
+ if(id!=='D'){
+  const target=['A','B','X','Y'].includes(id)?actionAt(event.clientX,event.clientY,id):id;
+  actionVisual(event.pointerId,target);
+  inputs(event.pointerId,[codes[settings.swap&&target==='A'?'B':settings.swap&&target==='B'?'A':target]]);
+  return;
+ }
  const r=b.getBoundingClientRect(),x=(event.clientX-r.left)/r.width-.5,y=(event.clientY-r.top)/r.height-.5;
  const directions=directionCodes(x,y,settings.diagonal);
  inputs(event.pointerId,directions);
  for(const mark of b.children)mark.classList.toggle('lit',directions.includes(+mark.dataset.code));
 
  }
- b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('pressed');if(settings.haptic)Android.pulse();update(e)};
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(id==='D')b.classList.add('pressed');if(settings.haptic)Android.pulse();update(e)};
  b.onpointermove=e=>{if(b.hasPointerCapture(e.pointerId))update(e)};
- b.onlostpointercapture=e=>{inputs(e.pointerId,[]);b.classList.remove('pressed');for(const mark of b.children)mark.classList.remove('lit');if(editing)persist()}
+ b.onlostpointercapture=e=>{inputs(e.pointerId,[]);actionVisual(e.pointerId,null);b.classList.remove('pressed');for(const mark of b.children)mark.classList.remove('lit');if(editing)persist()}
 }
-if(!isDS){const frameNote=make('p','Tela cheia preenche a área sem esticar os pixels: em telas largas, parte das bordas superior e inferior fica fora da área visível. Pixels exatos mostra a imagem inteira com barras laterais.');frameNote.id='frame-note';el('pref-fit').closest('.setting').append(frameNote);}
+if(!isDS){const frameNote=make('p','O GBA tem imagem 3:2. Para não cortar nem deformar o jogo em celulares largos, as laterais acompanham as cores da imagem. Pixels exatos mantém a escala inteira.');frameNote.id='frame-note';el('pref-fit').closest('.setting').append(frameNote);}
+const backdrop=!isDS?make('canvas'):null;
+if(backdrop){backdrop.id='game-backdrop';backdrop.width=48;backdrop.height=32;backdrop.setAttribute('aria-hidden','true');el('game').prepend(backdrop);}
+let lastBackdrop=0;
+function paintBackdrop(time){
+ if(backdrop&&settings.fit==='ambient'&&time-lastBackdrop>120){
+  lastBackdrop=time;
+  const source=emulator()?.canvas;
+  if(source?.width&&source?.height){try{
+   const ctx=backdrop.getContext('2d',{alpha:false});
+   const videoAspect=Number(emulator().gameManager?.getVideoDimensions('aspect'))||1.5;
+   const contentWidth=Math.min(source.width,source.height*videoAspect);
+   ctx.drawImage(source,(source.width-contentWidth)/2,0,contentWidth,source.height,0,0,backdrop.width,backdrop.height);
+  }catch(error){console.warn('Fundo dinâmico indisponível',error);}}
+ }
+ if(backdrop)requestAnimationFrame(paintBackdrop);
+}
+if(backdrop)requestAnimationFrame(paintBackdrop);
 let observedCanvas;
 function updateCanvasCrop(){
  const e=emulator(),canvas=e?.canvas;if(!canvas)return;
@@ -335,20 +375,18 @@ function updateCanvasCrop(){
  const integer=Math.floor(Math.min(box.width*dpr/240,box.height*dpr/160));
  const root=el('game').querySelector('.ejs_canvas_parent');
  if(root){
-  root.style.setProperty('--viewport-width',settings.fit==='integer'&&integer>=1?(integer*240/dpr)+'px':'100%');
-  root.style.setProperty('--viewport-height',settings.fit==='integer'&&integer>=1?(integer*160/dpr)+'px':'100%');
-  // EmulatorJS renders the 3:2 GBA frame inside a wider canvas buffer.
-  // Crop that internal pillarbox with a uniform scale, preserving pixel shape.
-  const gameAspect=Number(e.gameManager?.getVideoDimensions('aspect'))||1.5;
-  const bufferAspect=canvas.width/canvas.height||gameAspect;
-  root.style.setProperty('--gba-buffer-crop',String(Math.max(1,bufferAspect/gameAspect)));
+  const native=integer>=1&&settings.fit==='integer';
+  const width=native?integer*240/dpr:Math.min(box.width,box.height*1.5);
+  const height=native?integer*160/dpr:Math.min(box.height,box.width/1.5);
+  root.style.setProperty('--viewport-width',width+'px');
+  root.style.setProperty('--viewport-height',height+'px');
  }
  if(observedCanvas!==canvas){observedCanvas=canvas;new MutationObserver(updateCanvasCrop).observe(canvas,{attributes:true,attributeFilter:['width','height']});}
 }
 function apply(){
  applyTheme(settings.theme);write('fire-game-theme',settings.theme);document.body.dataset.screen='full';
  for(const key of ['focus','contrast','bigtext'])document.body.classList.toggle(key,!!settings[key]);document.body.classList.toggle('scan',['lcd','crt'].includes(settings.filter));
- const canvas=emulator()?.canvas;if(canvas){canvas.style.setProperty('object-fit',!isDS&&settings.fit==='cover'?'cover':'contain','important');canvas.style.setProperty('image-rendering',settings.fit==='cover'||el('sharp-image').checked?'pixelated':'auto','important');canvas.style.filter='brightness('+settings.brightness+'%) saturate('+settings.saturation+'%) '+({mono:'grayscale(1)',warm:'sepia(.35)',lcd:'contrast(.9)',crt:'contrast(1.18)'}[settings.filter]||'')}
+ const canvas=emulator()?.canvas;if(canvas){canvas.style.setProperty('object-fit',!isDS?'cover':'contain','important');canvas.style.setProperty('image-rendering',el('sharp-image').checked?'pixelated':'auto','important');canvas.style.filter='brightness('+settings.brightness+'%) saturate('+settings.saturation+'%) '+({mono:'grayscale(1)',warm:'sepia(.35)',lcd:'contrast(.9)',crt:'contrast(1.18)'}[settings.filter]||'')}
  Android.orientation(settings.orientation==='vertical'?1:settings.orientation==='horizontal'?2:0);Android.immersive(!!settings.focus);
  const e=emulator();
  applyDSDisplay();

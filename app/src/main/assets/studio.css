@@ -57,7 +57,26 @@ body:not(.editing) #console .pad.pressed{box-shadow:inset 0 3px 8px #0005;filter
 /* Fill the viewport proportionally; integer mode preserves complete pixel geometry. */
 body[data-system=gba] #game .ejs_canvas_parent{position:absolute!important;inset:auto!important;width:var(--viewport-width,100%)!important;height:var(--viewport-height,100%)!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;border:0!important;border-radius:0!important}
 body[data-system=gba] #game canvas{object-fit:contain!important;transform:none!important}
-body[data-system=gba][data-fit=cover] #game canvas{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;image-rendering:pixelated!important;transform:scale(var(--gba-buffer-crop,1))!important;transform-origin:center!important}
+body[data-system=gba] #game .ejs_parent{background:transparent!important}
+body[data-system=gba] #game .ejs_canvas_parent canvas{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;transform:none!important}
+body[data-system=gba] #game-backdrop{position:absolute!important;inset:-35px!important;width:calc(100% + 70px)!important;height:calc(100% + 70px)!important;object-fit:cover!important;filter:blur(28px) brightness(.72) saturate(.85);transform:scale(1.05)!important;opacity:.9;pointer-events:none;z-index:0}
+body[data-system=gba][data-fit=integer] #game-backdrop{display:none!important}
+body[data-system=gba] #game .ejs_parent{position:relative;z-index:1}
+body[data-system=gba] #game .pad,body[data-system=nds] #game .pad{outline:none;-webkit-tap-highlight-color:transparent}
+#console .pad{-webkit-tap-highlight-color:transparent;outline:none;user-select:none;-webkit-user-select:none}
+#console .pad:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#console .pad.action::before{content:"";position:absolute;inset:-12px;border-radius:inherit}
+body:not(.editing) #console .pad.pressed{filter:brightness(1.07);box-shadow:inset 0 2px 5px #0006,0 2px 6px #0004}
+body:not(.editing) #console .pad.cross .lit{text-shadow:none;color:var(--paper);opacity:1}
+body[data-skin=glass] #console .pad{background:color-mix(in srgb,var(--panel) 58%,transparent);border:1px solid #ffffff55;box-shadow:inset 0 1px 0 #ffffff44,0 5px 22px #0005;backdrop-filter:blur(12px);color:var(--paper)}
+body[data-skin=glass] #console .pad.action{background:color-mix(in srgb,var(--accent) 30%,transparent);border-color:var(--accent)}
+body[data-skin=retro] #console .pad{background:#ded8ba;color:#30283d;border:2px solid #a9a388;border-radius:9px;box-shadow:inset 0 2px #ffffff88,0 5px #0007}
+body[data-skin=retro] #console .pad.action{border-radius:50%;background:#762a55;color:#fff5dc;border-color:#b85480}
+body[data-skin=retro] #console .pad.cross{border-radius:17%;background:linear-gradient(90deg,transparent 32%,#3c3545 32% 68%,transparent 68%),linear-gradient(transparent 32%,#3c3545 32% 68%,transparent 68%);border:0;box-shadow:none}
+body[data-skin=retro] #console .pad.cross span{color:#eee8cf}
+body[data-skin=minimal] #console .pad{background:color-mix(in srgb,var(--base) 55%,transparent);border:1.5px solid var(--paper);box-shadow:none;color:var(--paper);font-weight:600}
+body[data-skin=minimal] #console .pad.action{border-color:var(--accent);color:var(--accent)}
+body[data-skin=minimal] #console .pad.cross{background:transparent;border-color:var(--paper)}
 body[data-screen=full] #game,body[data-screen=full] #console{max-height:none;max-width:none;margin:0}
 body.focus[data-screen=full]{padding:0}
 body.focus[data-screen=full] #game{inset:0!important;width:100%!important;height:100%!important;aspect-ratio:auto}

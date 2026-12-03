@@ -353,6 +353,7 @@ public class OfflineSmokeRunner extends Instrumentation {
             require("true".equals(js(app,"document.querySelector('.category summary').click(); document.getElementById('pref-fit').offsetHeight>0 && !document.getElementById('pref-volume').offsetHeight")), "Video category failed");
             require("true".equals(js(app,"Array.from(document.querySelectorAll('#quick button')).map(b=>b.id).join()==='save-point,load-point,all-points' && el('load-point').disabled")), "Quick menu order failed");
             require("true".equals(js(app,"[[0,-.4,4],[0,.4,5],[-.4,0,6],[.4,0,7]].every(([x,y,d])=>directionCodes(x,y,false).join()===String(d)) && directionCodes(.32,.45,false).length===1 && directionCodes(.4,.4,true).length===2")), "Directional mapping failed");
+            require("true".equals(js(app,"(()=>{const b=buttons.B.getBoundingClientRect();return actionAt((b.left+b.right)/2,(b.top+b.bottom)/2,'A')==='B' && directionCodes(.05,0,false)[0]===7 && ['glass','retro','minimal'].every(v=>[...el('pref-skin').options].some(o=>o.value===v)) && getComputedStyle(buttons.A).webkitTapHighlightColor==='rgba(0, 0, 0, 0)'})()")),"Touch targets, new designs or touch highlight failed");
             require("true".equals(js(app,"!EJS_emulator.elements.menuToggle.isConnected && !el('pref-accent') && el('pref-theme').options.length>=10")),"Legacy menu or split themes still present");
             js(app,"settings.shortcut=true;settings.saveShortcut=true;apply();toggleSettings(false)");
             require("true".equals(js(app,"!el('save-shortcut').hidden && !!el('save-shortcut').querySelector('svg') && !!el('restore-shortcut').querySelector('svg') && getComputedStyle(el('reopen')).display==='grid'")),"Save/restore shortcuts or centered icons missing");
@@ -363,21 +364,21 @@ public class OfflineSmokeRunner extends Instrumentation {
             require("true".equals(js(app,"document.documentElement.dataset.theme==='dourado' && read('fire-game-theme','')==='dourado' && getComputedStyle(buttons.A).backgroundColor===getComputedStyle(el('save-point')).backgroundColor && scaleFor('reopen')===1.3")),"Unified theme or shortcut scaling failed");
             require("true".equals(js(app,"el('control-opacity').value=35;el('control-opacity').dispatchEvent(new Event('input'));settings.contrast=true;apply();Math.abs(parseFloat(getComputedStyle(buttons.A).opacity)-.35)<.01 && Math.abs(parseFloat(getComputedStyle(el('reopen')).opacity)-.35)<.01")),"Control opacity ignored");
             js(app,"settings.contrast=false;apply()");
-            require("true".equals(js(app,"!el('pref-screen') && !el('screen-choice-console') && [...el('pref-fit').options].map(o=>o.value).join()==='cover,integer'")),"Obsolete screen choices still appear");
-            js(app,"settings.fit='cover';settings.orientation='horizontal';apply();persist()");
+            require("true".equals(js(app,"!el('pref-screen') && !el('screen-choice-console') && [...el('pref-fit').options].map(o=>o.value).join()==='ambient,integer'")),"Obsolete screen choices still appear");
+            js(app,"settings.fit='ambient';settings.orientation='horizontal';apply();persist()");
             waitJs(app,"innerWidth>innerHeight && Math.abs(el('game').getBoundingClientRect().width-innerWidth)<2 && Math.abs(el('game').getBoundingClientRect().height-innerHeight)<2");
             Thread.sleep(1200);js(app,"window.layoutFrame=EJS_emulator.gameManager.getFrameNum()");
             waitJs(app,"EJS_emulator.gameManager.getFrameNum()>window.layoutFrame+3");
             js(app,"EJS_emulator.pause();updateCanvasCrop()");Thread.sleep(300);
             android.util.Log.i("FireGameLayout",js(app,"JSON.stringify({window:[innerWidth,innerHeight],game:el('game').getBoundingClientRect().toJSON(),canvas:EJS_emulator.canvas.getBoundingClientRect().toJSON(),buffer:[EJS_emulator.canvas.width,EJS_emulator.canvas.height],aspect:EJS_emulator.gameManager.getVideoDimensions('aspect'),fit:document.body.dataset.fit,screen:document.body.dataset.screen})"));
             capture("controls-wide.png");
-            require("true".equals(js(app,"getComputedStyle(EJS_emulator.canvas).objectFit==='cover' && getComputedStyle(EJS_emulator.canvas).imageRendering==='pixelated' && settings.fit==='cover' && document.body.dataset.screen==='full' && EJS_emulator.canvas.getBoundingClientRect().width>=innerWidth && EJS_emulator.canvas.getBoundingClientRect().height>=innerHeight")),"Fullscreen did not fill the landscape viewport proportionally");
+            require("true".equals(js(app,"(()=>{const r=el('game').querySelector('.ejs_canvas_parent').getBoundingClientRect();return getComputedStyle(EJS_emulator.canvas).objectFit==='cover' && getComputedStyle(EJS_emulator.canvas).imageRendering==='pixelated' && settings.fit==='ambient' && document.body.dataset.screen==='full' && Math.abs(r.width/r.height-1.5)<.01 && r.width<innerWidth && r.width>innerWidth*.7 && !getComputedStyle(el('game-backdrop')).display.includes('none')})()")),"GBA image is cropped or backdrop is missing");
             android.graphics.Bitmap filled=getUiAutomation().takeScreenshot();
             require(filled!=null,"Fullscreen screenshot unavailable");
             try{
                 for(int x:new int[]{filled.getWidth()/100,filled.getWidth()*99/100}){
                     int pixel=filled.getPixel(x,filled.getHeight()/2);
-                    require(android.graphics.Color.red(pixel)>180 && android.graphics.Color.green(pixel)<80,"Internal GBA pillarbox remained at the edge of fullscreen");
+                    require(android.graphics.Color.red(pixel)>40 && android.graphics.Color.red(pixel)>android.graphics.Color.blue(pixel)*2,"Dynamic backdrop failed to match game colors");
                 }
             }finally{filled.recycle();}
             js(app,"EJS_emulator.play();toggleSettings(false)");
@@ -385,14 +386,14 @@ public class OfflineSmokeRunner extends Instrumentation {
             int[] viewport=new int[2];android.util.DisplayMetrics physical=new android.util.DisplayMetrics();
             runOnMainSync(()->{app.web.getLocationOnScreen(viewport);app.getWindowManager().getDefaultDisplay().getRealMetrics(physical);});
             require(viewport[0]==0 && viewport[1]==0 && Math.abs(app.web.getHeight()-physical.heightPixels)<=1,"Immersive Android insets still reserve screen space");
-            require("true".equals(js(app,"settings.screen==='full' && settings.focus && getComputedStyle(EJS_emulator.canvas).objectFit==='cover' && Number(getComputedStyle(el('game').querySelector('.ejs_canvas_parent')).getPropertyValue('--gba-buffer-crop'))>1")),"Fullscreen did not crop internal buffer bars");
+            require("true".equals(js(app,"settings.screen==='full' && settings.focus && getComputedStyle(EJS_emulator.canvas).objectFit==='cover' && getComputedStyle(EJS_emulator.canvas).transform==='none'")),"GBA view has an unwanted zoom");
             capture("studio-fullscreen.png");
             js(app,"settings.fit='integer';el('pref-fit').value='integer';persist();apply()");
             waitJs(app,"(()=>{const r=el('game').querySelector('.ejs_canvas_parent').getBoundingClientRect();return Math.abs(r.width/r.height-1.5)<.01 && Math.abs(r.width*devicePixelRatio/240-Math.round(r.width*devicePixelRatio/240))<.02 && r.width<=innerWidth+1 && r.height<=innerHeight+1})()");
             Thread.sleep(600);capture("studio-integer.png");
             js(app,"settings.fit='integer';settings.orientation='vertical';apply();persist();el('save-shortcut').click()");
             waitJs(app,"innerHeight>innerWidth && el('game').getBoundingClientRect().width>0 && el('game').getBoundingClientRect().height>0");
-            require("true".equals(js(app,"getComputedStyle(EJS_emulator.canvas).objectFit==='contain' && document.body.dataset.screen==='full' && buttons.A.getBoundingClientRect().width>0 && buttons.D.getBoundingClientRect().width>0")),"Portrait game or controls disappeared");
+            require("true".equals(js(app,"getComputedStyle(EJS_emulator.canvas).objectFit==='cover' && document.body.dataset.screen==='full' && buttons.A.getBoundingClientRect().width>0 && buttons.D.getBoundingClientRect().width>0")),"Portrait game or controls disappeared");
             js(app,"EJS_emulator.pause()");Thread.sleep(1000);capture("portrait.png");js(app,"EJS_emulator.play()");
             // The new on-screen save shortcut creates a checkpoint.
 
