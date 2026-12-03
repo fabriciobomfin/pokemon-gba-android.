@@ -305,7 +305,7 @@ public class OfflineSmokeRunner extends Instrumentation {
             runOnMainSync(() -> app.onActivityResult(12,Activity.RESULT_OK,new Intent().setData(Uri.fromFile(file))));
             waitJs(app, "location.pathname.endsWith('/play.html') && !!window.EJS_emulator");
             waitJs(app, "!!(window.EJS_emulator && EJS_emulator.started && EJS_emulator.gameManager && EJS_emulator.gameManager.getFrameNum()>120)");
-            require("true".equals(js(app,"settings.theme==='ciano' && document.querySelector('canvas').width>=240")),"GBA canvas missing");
+            require("true".equals(js(app,"settings.theme==='ciano' && EJS_emulator.canvas.width>=240")),"GBA canvas missing");
             android.graphics.Bitmap screenshot = null;
             for(int attempt=0;attempt<40;attempt++){
                 if(screenshot!=null)screenshot.recycle();

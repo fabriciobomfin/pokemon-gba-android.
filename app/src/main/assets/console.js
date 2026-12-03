@@ -351,9 +351,9 @@ for(const id of ids){const b=make('button',id==='D'?'':id==='Mic'?'Mic':id);b.cl
 }
 if(!isDS){const frameNote=make('p','O GBA tem imagem 3:2. Para não cortar nem deformar o jogo em celulares largos, as laterais acompanham as cores da imagem. Pixels exatos mantém a escala inteira.');frameNote.id='frame-note';el('pref-fit').closest('.setting').append(frameNote);}
 const backdrop=!isDS?make('canvas'):null;
-if(backdrop){backdrop.id='game-backdrop';backdrop.width=48;backdrop.height=32;backdrop.setAttribute('aria-hidden','true');el('game').prepend(backdrop);}
+if(backdrop){backdrop.id='game-backdrop';backdrop.width=48;backdrop.height=32;backdrop.setAttribute('aria-hidden','true');}
 const backdropVideo=!isDS?make('video'):null;
-if(backdropVideo){backdropVideo.id='game-backdrop-video';backdropVideo.muted=true;backdropVideo.autoplay=true;backdropVideo.playsInline=true;backdropVideo.setAttribute('aria-hidden','true');el('game').prepend(backdropVideo);}
+if(backdropVideo){backdropVideo.id='game-backdrop-video';backdropVideo.muted=true;backdropVideo.autoplay=true;backdropVideo.playsInline=true;backdropVideo.setAttribute('aria-hidden','true');}
 let videoAttached=false;
 let lastBackdrop=0;
 function paintBackdrop(time){
@@ -361,7 +361,7 @@ function paintBackdrop(time){
   lastBackdrop=time;
   const source=emulator()?.canvas;
   if(source?.width&&source?.height){try{
-   if(!backdrop.isConnected)el('game').prepend(backdropVideo,backdrop);
+   if(!backdrop.isConnected)el('game').append(backdrop,backdropVideo);
    if(!videoAttached&&typeof source.captureStream==='function'){
     videoAttached=true;
     backdropVideo.srcObject=source.captureStream(12);
