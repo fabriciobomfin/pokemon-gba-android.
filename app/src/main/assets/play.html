@@ -93,7 +93,7 @@ function restoreNativeSaves(fs){
 function configureFastForwardAudio(fs){
  const path='/home/web_user/.config/retroarch/retroarch.cfg';
  let cfg=new TextDecoder().decode(fs.readFile(path));
- for(const [name,value] of [['audio_fastforward_mute','false'],['audio_fastforward_speedup','true']]){
+ for(const [name,value] of [['audio_fastforward_mute','false'],['audio_fastforward_speedup','true'],['video_vsync','false']]){
   const line=name+' = '+value;
   cfg=new RegExp('^'+name+'\\s*=.*$','m').test(cfg)?cfg.replace(new RegExp('^'+name+'\\s*=.*$','m'),line):cfg+'\n'+line;
  }
