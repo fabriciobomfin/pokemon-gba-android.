@@ -82,3 +82,10 @@ Não adicione jogos, BIOS nem saves pessoais ao git. Eles estão ignorados, e o 
 - Mesmo identificador e certificado permanente da 3.1; versionCode 15. Instalar por cima da 3.1 sem apagar dados.
 
 - A biblioteca abre e retorna sempre na vertical; jogos começam na horizontal e mantêm a opção de orientação nas configurações.
+
+### Fire Game 4.1 — interface e desempenho
+
+- Biblioteca redesenhada com pesquisa e filtros visíveis, abas **Jogos**, **Saves** e **Ajustes**, capa e botão de continuar. Saves mostram separadamente o progresso do cartucho e os pontos rápidos.
+- Durante o jogo, o menu usa as abas **Imagem**, **Áudio**, **Controles** e **Avançado**. O enquadramento do GBA preserva a imagem 3:2, ocupa a tela com laterais nas cores do jogo e mantém a opção **Pixels exatos**.
+- O fundo lateral deixou de capturar vídeo continuamente a 12 FPS. Agora amostra uma miniatura a cada 1,8 segundo, reduzindo a concorrência com a emulação. O teste de instrumentação mede frames efetivos de 1× a 5×; o máximo real depende do aparelho e do jogo.
+- O ícone novo representa uma chama em forma de raio. Temas anteriores escolhidos pelo usuário são preservados. O pacote de produção e a chave de assinatura continuam os mesmos, com `versionCode` 24; a instalação por cima das versões estáveis mantém ROMs e saves.

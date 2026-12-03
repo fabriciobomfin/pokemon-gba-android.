@@ -164,6 +164,19 @@ public class MainActivity extends Activity {
             } catch(Exception ignored) {}
             return result.toString();
         }
+        @JavascriptInterface public String saveSummary() {
+            JSONObject result = new JSONObject();
+            File[] folders = new File(getFilesDir(), "saves").listFiles();
+            if (folders == null) return result.toString();
+            for (File folder : folders) {
+                if (!folder.isDirectory() || !folder.getName().matches("[a-f0-9]{64}")) continue;
+                long[] summary = new long[2];
+                countSaves(folder, summary);
+                try { result.put(folder.getName(), new JSONObject().put("count",summary[0]).put("updated",summary[1])); }
+                catch (Exception ignored) {}
+            }
+            return result.toString();
+        }
         @JavascriptInterface public void select(String id) {
             runOnUiThread(() -> {
                 if(fullBackupBusy)return;
@@ -279,6 +292,17 @@ public class MainActivity extends Activity {
                     while ((count = input.read(buffer)) != -1) out.write(buffer, 0, count);
                     result.put(name, android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP));
                 }
+            }
+        }
+    }
+    private void countSaves(File directory, long[] summary) {
+        File[] entries = directory.listFiles();
+        if (entries == null) return;
+        for (File entry : entries) {
+            if (entry.isDirectory()) countSaves(entry, summary);
+            else if (entry.isFile() && !entry.getName().endsWith(".new") && !entry.getName().endsWith(".bak")) {
+                summary[0]++;
+                summary[1] = Math.max(summary[1], entry.lastModified());
             }
         }
     }

@@ -24,6 +24,17 @@ const iconPaths = {
  search: 'M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0z M15 15l6 6',
  document: 'M5 3h10l4 4v14H5z M14 3v5h5 M8 12h8 M8 16h6'
 };
+function brandIcon(){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
+ for(const [d,fill] of [
+  ['M34 5 13 36h13l-6 24 31-35H37l7-20-10 12z','#ff8455'],
+  ['M34 5 29 28h14L51 25H37l7-20-10 12z','#ffd090'],
+  ['M50 43h5v5h-5z M57 36h3v3h-3z','#ffb264']]){
+  const path=document.createElementNS(ns,'path');path.setAttribute('d',d);path.setAttribute('fill',fill);svg.append(path);
+ }
+ return svg;
+}
 function sectionIcon(name) {
  const ns='http://www.w3.org/2000/svg';
  const svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
@@ -118,15 +129,15 @@ const themes={
   ]
  },
  "brasa": {
-  "name": "Terracota",
+  "name": "Brasa",
   "colors": [
-   "#18120f",
-   "#2b211c",
-   "#ffffff18",
-   "#f3f3f6",
-   "#a4a6b4",
-   "#e9a17e",
-   "#14171c"
+   "#0c0e12",
+   "#1a1d23",
+   "#ffffff20",
+   "#f5f1e9",
+   "#a5a8b1",
+   "#ff8455",
+   "#241610"
   ]
  },
  "rubi": {
@@ -212,5 +223,10 @@ function applyTheme(name){
  document.documentElement.style.setProperty('--console-surface',theme.pattern||'none');
  document.documentElement.dataset.theme=themes[name]?name:'ameixa';
 }
-applyTheme(read('fire-game-theme','ameixa'));
+// Move the former default to the new brand palette once; chosen themes stay put.
+if(!localStorage.getItem('fire-game-ember-theme-migration')){
+ if(read('fire-game-theme','ameixa')==='ameixa')write('fire-game-theme','brasa');
+ localStorage.setItem('fire-game-ember-theme-migration','1');
+}
+applyTheme(read('fire-game-theme','brasa'));
 

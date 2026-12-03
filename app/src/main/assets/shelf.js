@@ -89,21 +89,57 @@ function render(){
  const ids=Object.keys(games),q=el('search').value.toLocaleLowerCase(),order=el('sort').value;
  el('romName').textContent=gameMeta(info.id).name||info.name;el('list').replaceChildren();
  el('library-count').textContent=ids.length;
+ el('hero-system').textContent=info.system==='nds'?'Nintendo DS':'Game Boy Advance';
  const hero=el('hero-cover');hero.replaceChildren();if(gameMeta(info.id).cover){const img=make('img');img.src=gameMeta(info.id).cover;img.alt='';hero.append(img)}else hero.append(sectionIcon('controller'));
  const recent=ids.filter(id=>gameMeta(id).last).sort((a,b)=>gameMeta(b).last-gameMeta(a).last).slice(0,5);
  el('recent').hidden=!recent.length;
  el('recent-games').replaceChildren(...recent.map(id=>action(gameMeta(id).name||games[id],()=>Android.select(id))));
- for(const [system,label] of [['gba','game-count'],['nds','nds-count']]){const count=ids.filter(id=>(systems[id]||'gba')===system).length;el(label).textContent=count+(count===1?' jogo':' jogos');}
+ for(const button of document.querySelectorAll('[data-filter]'))button.setAttribute('aria-pressed',String(button.dataset.filter===el('system-filter').value));
  const rows=ids.map(id=>({id,...gameMeta(id),name:gameMeta(id).name||games[id]})).filter(g=>g.name.toLocaleLowerCase().includes(q)&&(!el('fav').checked||g.star)&&(!el('system-filter').value||(systems[g.id]||'gba')===el('system-filter').value));
  rows.sort((a,b)=>order==='name'?a.name.localeCompare(b.name,'pt-BR'):order==='time'?(b.seconds||0)-(a.seconds||0):(b.last||0)-(a.last||0));
  for(const g of rows){const row=make('article');row.className='gamecard';const b=action(g.name,()=>Android.select(g.id));b.className='title';b.append(make('small',(systems[g.id]==='nds'?'Nintendo DS':'GBA')));b.append(make('small',g.last?'Última sessão · '+new Date(g.last).toLocaleDateString('pt-BR'):'Importado'));const star=action(g.star?'★':'☆',()=>{updateMeta(g.id,{star:!g.star});render()});star.className='favorite-button';star.setAttribute('aria-pressed',String(!!g.star));star.setAttribute('aria-label',g.star?'Remover favorito':'Favoritar');const art=action('',()=>Android.select(g.id));art.className='game-cover';art.setAttribute('aria-label','Jogar '+g.name);if(g.cover){const image=make('img');image.src=g.cover;image.alt='Capa de '+g.name;art.append(image)}else{art.append(sectionIcon('controller'),make('span',g.name.replace(/\.[^.]+$/,'').slice(0,24)))}row.append(art,b,star,action('Detalhes',()=>edit(g.id)));el('list').append(row)}
- if(!rows.length)el('list').append(make('p',ids.length?'Nenhum jogo corresponde ao filtro.':'Sua biblioteca começa com a primeira ROM.'))
+ if(!rows.length){
+  const empty=make('div');empty.className='library-empty';empty.append(brandIcon(),make('strong',ids.length?'Nenhum jogo encontrado':'Sua coleção começa aqui.'),make('p',ids.length?'Experimente outra busca ou filtro.':'Importe um jogo GBA ou Nintendo DS para jogar mesmo sem internet.'));
+  if(!ids.length){const add=action('Importar jogo',()=>Android.pick());add.className='primary';empty.append(add)}
+  el('list').append(empty);
+ }
 }
 el('sort').value=read('shelfSort','recent');el('sort').onchange=()=>{write('shelfSort',el('sort').value);render()};el('search').oninput=el('fav').onchange=render;render();
-for(const [selector,icon] of [['#home-page h1','library'],['#help','guide'],['#progress summary','backup'],['#tools summary','search'],['.utility a','document']]){
+for(const [selector,icon] of [['#help','guide'],['#progress summary','backup'],['.utility a','document']]){
  document.querySelector(selector).prepend(sectionIcon(icon));
 }
+for(const button of document.querySelectorAll('[data-filter]'))button.onclick=()=>{el('system-filter').value=button.dataset.filter;render()};
 
+async function renderSaves(){
+ const list=el('saves-overview');list.replaceChildren(make('p','Carregando saves…'));
+ let db;
+ try{
+  const native=JSON.parse(Android.saveSummary()),ids=Object.keys(games);
+  db=await historyDb();const keys=await query(db,s=>s.getAllKeys());
+  const grouped=new Map();for(const key of keys){const points=grouped.get(key[0])||[];points.push(key);grouped.set(key[0],points)}
+  list.replaceChildren();
+  const ordered=ids.filter(id=>native[id]?.count||grouped.get(id)?.length).sort((a,b)=>(gameMeta(b).last||0)-(gameMeta(a).last||0));
+  if(!ordered.length){const empty=make('div');empty.className='saves-empty';empty.append(sectionIcon('backup'),make('strong','Nenhum progresso salvo ainda.'),make('p','Quando você salvar dentro de um jogo ou criar um ponto rápido, ele aparecerá aqui.'));list.append(empty)}
+  for(const id of ordered){
+   const card=make('section');card.className='save-game';
+   const heading=make('div');heading.className='save-game-heading';heading.append(make('strong',gameMeta(id).name||games[id]),make('span',systems[id]==='nds'?'Nintendo DS':'GBA'));card.append(heading);
+   const cartridge=make('div');cartridge.className='cartridge-status';cartridge.append(sectionIcon('backup'));
+   const copy=make('div');copy.append(make('strong','Progresso do cartucho'),make('small',native[id]?.count?'Gravado no aparelho · '+new Date(native[id].updated).toLocaleString('pt-BR'):'Ainda não foi salvo dentro do jogo.'));cartridge.append(copy);card.append(cartridge);
+   const points=grouped.get(id)||[];
+   card.append(make('h3','Pontos rápidos '+(points.length?'· '+points.length:'')));
+   for(const key of points.slice(-3).reverse()){
+    const point=await query(db,s=>s.get(key));if(!point)continue;
+    const row=make('div');row.className='save-preview';
+    if(point.picture){const picture=make('img');picture.src=point.picture;picture.alt='Imagem do ponto salvo';row.append(picture)}
+    const body=make('div');body.append(make('strong',point.name||'Ponto rápido'),make('small',new Date(point.time).toLocaleString('pt-BR')));
+    body.append(action('Voltar a este ponto',()=>{sessionStorage.setItem('fire-game-restore',JSON.stringify({id,time:point.time}));Android.select(id)}));row.append(body);card.append(row);
+   }
+   if(!points.length)card.append(make('p','Nenhum ponto rápido para este jogo.'));
+   card.append(action('Abrir jogo',()=>Android.select(id)));list.append(card);
+  }
+ }catch(error){list.replaceChildren(make('p','Não foi possível mostrar os saves. '+error.message))}
+ finally{db?.close()}
+}
 function openPage(name){
  for(const button of document.querySelectorAll('#home-nav button')){
   const selected=button.dataset.page===name;
@@ -111,19 +147,16 @@ function openPage(name){
   button.setAttribute('aria-current',selected?'page':'false');
  }
  window.scrollTo(0,0);
+ if(name==='saves')renderSaves();
 }
-for(const [name,icon] of [['home','library'],['categories','controller'],['themes','palette']]){
+for(const [name,icon] of [['home','library'],['saves','backup'],['settings','sliders']]){
  const button=document.querySelector('[data-page="'+name+'"]');
  button.prepend(sectionIcon(icon));
  button.onclick=()=>openPage(name);
 }
-for(const system of ['gba','nds']){
- el(system+'-category').prepend(sectionIcon('controller'));
- el(system+'-category').onclick=()=>{
-  el('search').value='';el('fav').checked=false;el('system-filter').value=system;render();openPage('home');
-  document.querySelector('#home-page h1').scrollIntoView();
- };
-}
+el('saves-backup').onclick=()=>el('full-backup-open').click();
+el('settings-backup').onclick=()=>el('full-backup-open').click();
+el('settings-help').onclick=()=>el('help').click();
 el('system-filter').onchange=render;
 function selectTheme(id){
  applyTheme(id);write('fire-game-theme',id);

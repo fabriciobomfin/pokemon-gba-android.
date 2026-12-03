@@ -1,6 +1,6 @@
 const deck=el('console'),panel=el('settings-panel'),profileKey='pocket:'+rom.id;
 deck.setAttribute('aria-label',isDS?'Controle Nintendo DS':'Controle GBA');
-const defaults={skin:'round',accent:'tema',focus:true,theme:'ameixa',orientation:'horizontal',preset:'classic',volume:75,filter:'original',brightness:100,saturation:100,fit:isDS?'contain':'ambient',speed:'1',interval:1,positions:{},sizes:{},screen:'full',haptic:true};
+const defaults={skin:'cross',accent:'tema',focus:true,theme:'brasa',orientation:'horizontal',preset:'classic',volume:75,filter:'original',brightness:100,saturation:100,fit:isDS?'contain':'ambient',speed:'1',interval:1,positions:{},sizes:{},screen:'full',haptic:true};
 let settings=Object.assign({},defaults,read(profileKey,{})),editing=false,activeSeconds=0;
 const oldScreen=settings.screen,oldFit=settings.fit;
 // Profiles written by older versions may contain an invalid speed.
@@ -27,6 +27,8 @@ function setting(key,label,choices,type='select'){
  field.oninput=()=>{settings[key]=type==='checkbox'?field.checked:type==='range'?+field.value:field.value;persist();apply()};lab.append(field);row.append(lab);panel.append(row)
 }
 const quick=make('div');quick.id='quick';panel.querySelector('.panel-head').after(quick);
+const settingsTabs=make('nav');settingsTabs.id='settings-tabs';settingsTabs.setAttribute('aria-label','Categorias de ajustes');quick.after(settingsTabs);
+const settingsScrim=make('div');settingsScrim.id='settings-scrim';settingsScrim.hidden=true;settingsScrim.onclick=()=>toggleSettings(false);document.body.append(settingsScrim);
 const checkpoints=new Promise((resolve,reject)=>{
  const req=indexedDB.open('fire-game-checkpoints',2);
  req.onupgradeneeded=()=>{
@@ -180,13 +182,21 @@ for(const [key,label] of Object.entries({mute:'Silenciar áudio',focus:'Ocultar 
 const clock=make('span');clock.id='timer';el('app-header').querySelector('.brand-line').append(clock);
 el('reopen').onclick=()=>toggleSettings(true);
 const reset=action('Restaurar posições e tamanhos',()=>{settings.positions={};settings.sizes={};persist();place()});
-function addCategory(title, icon, fields, actions=[]) {
+function addCategory(title, icon, fields, actions=[], key=title) {
  const group=make('details');group.className='category';
+ group.dataset.category=key;
  const summary=make('summary',title);summary.prepend(sectionIcon(icon));group.append(summary);panel.append(group);
  for(const field of fields)group.append(el(field).closest('.setting'));
  for(const button of actions)group.append(button);
- group.addEventListener('toggle',()=>{if(group.open)for(const other of panel.querySelectorAll('.category'))if(other!==group)other.open=false});
+ const tab=action(title,()=>activateGameSettings(key));tab.dataset.category=key;settingsTabs.append(tab);
+ return group;
 }
+function activateGameSettings(key){
+ for(const group of panel.querySelectorAll('.category')){const selected=group.dataset.category===key;group.hidden=!selected;group.open=selected;}
+ for(const tab of settingsTabs.children)tab.setAttribute('aria-current',tab.dataset.category===key?'page':'false');
+ panel.scrollTop=0;
+}
+window.activateGameSettings=activateGameSettings;
 
 library.prepend(sectionIcon('library'));
 for(const id of ['reopen','settings-toggle']){
@@ -194,10 +204,9 @@ for(const id of ['reopen','settings-toggle']){
  button.setAttribute('aria-label','Configurações do jogo');
  button.setAttribute('aria-controls','settings-panel');button.setAttribute('aria-expanded','false');
 }
-addCategory('Tela e vídeo','screen',[...(isDS?['pref-dsMode','pref-dsWindowSize']:[]),'pref-focus','pref-orientation',...(!isDS?['pref-fit']:[]),'pref-filter','sharp-image','pref-brightness','pref-saturation']);
-addCategory('Áudio','sound',['pref-volume','pref-mute']);
-addCategory('Controles','controller',['pref-shortcut','pref-saveShortcut','pref-skin','pref-preset','control-size','control-opacity','show-controls','pref-haptic','pref-swap','pref-diagonal'],[move,reset]);
-addCategory('Aparência e acessibilidade','palette',['pref-theme','pref-contrast','pref-bigtext']);
+addCategory('Imagem','screen',[...(isDS?['pref-dsMode','pref-dsWindowSize']:[]),'pref-focus','pref-orientation',...(!isDS?['pref-fit']:[]),'pref-filter','sharp-image','pref-brightness','pref-saturation','pref-theme','pref-contrast','pref-bigtext'],[],'video');
+addCategory('Áudio','sound',['pref-volume','pref-mute'],[],'audio');
+addCategory('Controles','controller',['pref-shortcut','pref-saveShortcut','pref-skin','pref-preset','control-size','control-opacity','show-controls','pref-haptic','pref-swap','pref-diagonal'],[move,reset],'controls');
 const dsActions=[];
 if(isDS){
  const lid=action('Abrir/fechar tampa do DS',()=>{
@@ -208,16 +217,28 @@ if(isDS){
  });
  lid.id='ds-lid';dsActions.push(lid);
 }
-addCategory('Avançado','sliders',['pref-interval','pref-clock','pref-timer'],[...dsActions,library,restart]);
+const advancedGroup=addCategory('Avançado','sliders',['pref-interval','pref-clock','pref-timer'],[...dsActions,library,restart],'advanced');
+activateGameSettings('video');
+if(!isDS){
+ const row=el('pref-fit').closest('.setting'),cards=make('div');cards.className='fit-options';
+ for(const [value,label,note] of [['ambient','Jogo inteiro','Sem cortes · laterais nas cores do jogo'],['integer','Pixels exatos','Escala inteira da imagem original']]){
+  const card=action('',()=>{el('pref-fit').value=value;el('pref-fit').dispatchEvent(new Event('input'))});
+  card.dataset.fit=value;card.append(make('strong',label),make('small',note));cards.append(card);
+ }
+ row.append(cards);row.classList.add('fit-setting');
+}
+const skinPreview=make('div');skinPreview.id='control-preview';skinPreview.setAttribute('aria-hidden','true');skinPreview.append(make('span','✚'),make('span','B'),make('span','A'));el('pref-skin').closest('.setting').append(skinPreview);
 const speedButton=el('speed-button');
 const restoreShortcut=action('',()=>useCheckpoint(false));restoreShortcut.append(sectionIcon('restore'));restoreShortcut.id='restore-shortcut';restoreShortcut.setAttribute('aria-label','Voltar ao save');document.body.append(restoreShortcut);
 const saveShortcut=action('',()=>useCheckpoint(true));saveShortcut.id='save-shortcut';saveShortcut.append(sectionIcon('backup'));saveShortcut.setAttribute('aria-label','Salvar jogo');document.body.append(saveShortcut);
-const floats=[el('reopen'),speedButton,restoreShortcut,saveShortcut];
+const floats=[el('reopen'),saveShortcut,restoreShortcut,speedButton];
+const toolRail=make('div');toolRail.id='tool-rail';toolRail.setAttribute('aria-hidden','true');document.body.append(toolRail);
 initDSDisplay();
 function placeTools(){
  const visible=floats.filter(button=>!button.hidden);
  const widths=visible.map(button=>46*scaleFor(button.id));
  const total=widths.reduce((sum,width)=>sum+width,0)+Math.max(0,visible.length-1)*8;
+ toolRail.style.width=total+16+'px';toolRail.style.left=innerWidth/2+'px';toolRail.style.top=Math.max(23,...widths.map(width=>width/2))+8+'px';
  let offset=(innerWidth-total)/2;
  const centers=new Map();
  visible.forEach((button,i)=>{centers.set(button.id,offset+widths[i]/2);offset+=widths[i]+8;});
@@ -269,6 +290,8 @@ async function syncSpeed(e,speed,generation){
 function updateSpeed(force=false){
  restoreShortcut.hidden=!settings.shortcut;saveShortcut.hidden=!settings.saveShortcut;document.body.dataset.skin=settings.skin;
  document.body.dataset.fit=settings.fit;
+ if(typeof skinPreview!=='undefined')skinPreview.dataset.skin=settings.skin;
+ for(const card of document.querySelectorAll('.fit-options button'))card.setAttribute('aria-pressed',String(card.dataset.fit===settings.fit));
 
  const speed=Number(settings.speed);
  speedButton.textContent=speed+'×';
@@ -351,31 +374,26 @@ for(const id of ids){const b=make('button',id==='D'?'':id==='Mic'?'Mic':id);b.cl
 }
 if(!isDS){const frameNote=make('p','O GBA tem imagem 3:2. Para não cortar nem deformar o jogo em celulares largos, as laterais acompanham as cores da imagem. Pixels exatos mantém a escala inteira.');frameNote.id='frame-note';el('pref-fit').closest('.setting').append(frameNote);}
 const backdrop=!isDS?make('canvas'):null;
-if(backdrop){backdrop.id='game-backdrop';backdrop.width=48;backdrop.height=32;backdrop.setAttribute('aria-hidden','true');}
-const backdropVideo=!isDS?make('video'):null;
-if(backdropVideo){backdropVideo.id='game-backdrop-video';backdropVideo.muted=true;backdropVideo.autoplay=true;backdropVideo.playsInline=true;backdropVideo.setAttribute('aria-hidden','true');}
-let videoAttached=false;
-let lastBackdrop=0;
-function paintBackdrop(time){
- if(backdrop&&settings.fit==='ambient'&&time-lastBackdrop>120){
-  lastBackdrop=time;
-  const source=emulator()?.canvas;
-  if(source?.width&&source?.height){try{
-   if(!backdrop.isConnected)el('game').append(backdrop,backdropVideo);
-   if(!videoAttached&&typeof source.captureStream==='function'){
-    videoAttached=true;
-    backdropVideo.srcObject=source.captureStream(12);
-    backdropVideo.play().catch(error=>console.warn('Vídeo do fundo indisponível',error));
-   }
-   const ctx=backdrop.getContext('2d',{alpha:false});
-   const videoAspect=Number(emulator().gameManager?.getVideoDimensions('aspect'))||1.5;
-   const contentWidth=Math.min(source.width,source.height*videoAspect);
-   ctx.drawImage(source,(source.width-contentWidth)/2,0,contentWidth,source.height,0,0,backdrop.width,backdrop.height);
-  }catch(error){console.warn('Fundo dinâmico indisponível',error);}}
- }
- if(backdrop)requestAnimationFrame(paintBackdrop);
+if(backdrop){backdrop.id='game-backdrop';backdrop.width=24;backdrop.height=16;backdrop.setAttribute('aria-hidden','true');}
+let backdropFrame=-1,backdropTimer;
+function paintBackdrop(){
+ if(!backdrop||document.hidden||settings.fit!=='ambient')return;
+ const e=emulator(),source=e?.canvas;
+ if(!e?.started||e.paused||!source?.width||!source?.height)return;
+ try{
+  if(!backdrop.isConnected)el('game').append(backdrop);
+  const frame=e.gameManager.getFrameNum();
+  if(frame===backdropFrame)return;
+  backdropFrame=frame;
+  const aspect=Number(e.gameManager.getVideoDimensions('aspect'))||1.5;
+  const width=Math.min(source.width,source.height*aspect);
+  backdrop.getContext('2d',{alpha:false}).drawImage(source,(source.width-width)/2,0,width,source.height,0,0,backdrop.width,backdrop.height);
+ }catch(error){console.warn('Fundo dinâmico indisponível',error)}
 }
-if(backdrop)requestAnimationFrame(paintBackdrop);
+// captureStream encoded another full-rate copy of the game and could reduce
+// gameplay to ~12 FPS on phones. A tiny still frame updated every 1.8 seconds
+// keeps the side colors without a second full-rate video pipeline.
+if(backdrop){backdropTimer=setInterval(paintBackdrop,1800);window.addEventListener('pageshow',paintBackdrop);}
 let observedCanvas;
 function updateCanvasCrop(){
  const e=emulator(),canvas=e?.canvas;if(!canvas)return;
@@ -408,7 +426,9 @@ el('sharp-image').addEventListener('change',apply);el('control-size').addEventLi
 new ResizeObserver(place).observe(deck);new ResizeObserver(()=>{updateCanvasCrop();applyDSDisplay()}).observe(el('game'));apply();
 function hideEmulatorMenu(){const menu=emulator()?.elements?.menuToggle;if(menu)menu.remove();}
 new MutationObserver(hideEmulatorMenu).observe(el('game'),{childList:true,subtree:true});hideEmulatorMenu();
-window.EJS_onGameStart=()=>{hideEmulatorMenu();refreshCheckpoint();updateMeta(rom.id,{last:Date.now(),sessions:(gameMeta(rom.id).sessions||0)+1});apply();say('Jogando offline');setInterval(()=>{
+window.EJS_onGameStart=()=>{hideEmulatorMenu();refreshCheckpoint();updateMeta(rom.id,{last:Date.now(),sessions:(gameMeta(rom.id).sessions||0)+1});apply();say('Jogando offline');
+ try{const pending=JSON.parse(sessionStorage.getItem('fire-game-restore')||'null');if(pending?.id===rom.id&&Number.isSafeInteger(pending.time)){sessionStorage.removeItem('fire-game-restore');setTimeout(()=>useCheckpoint(false,[rom.id,pending.time]),350)}}catch{sessionStorage.removeItem('fire-game-restore')}
+ setInterval(()=>{
  const e=emulator();if(document.hidden||!e?.started||e.paused)return;activeSeconds++;updateMeta(rom.id,{seconds:(gameMeta(rom.id).seconds||0)+1});if(activeSeconds%Number(settings.interval)===0)saveGame(false);
  clock.textContent=[settings.clock?new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'',settings.timer?Math.floor(activeSeconds/60)+'m '+activeSeconds%60+'s':''].filter(Boolean).join(' · ')
  },1000)};

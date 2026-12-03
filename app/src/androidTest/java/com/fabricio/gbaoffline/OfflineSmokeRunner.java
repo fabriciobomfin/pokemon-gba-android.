@@ -47,6 +47,12 @@ public class OfflineSmokeRunner extends Instrumentation {
         }finally{bitmap.recycle();}
     }
     private void require(boolean valid, String message) { if (!valid) throw new AssertionError(message); }
+    private double measuredFps(MainActivity app) throws Exception {
+        long first=Long.parseLong(js(app,"EJS_emulator.gameManager.getFrameNum()")),start=System.nanoTime();
+        Thread.sleep(1700);
+        long last=Long.parseLong(js(app,"EJS_emulator.gameManager.getFrameNum()"));
+        return (last-first)*1_000_000_000.0/(System.nanoTime()-start);
+    }
 
 
     private void fullBackupTests(MainActivity app) throws Exception {
@@ -203,9 +209,9 @@ public class OfflineSmokeRunner extends Instrumentation {
         js(app,"EJS_emulator.gameManager.simulateInput(0,8,0)");
         waitJs(app,"Object.entries(JSON.parse(Android.loadFiles())).some(([key,value])=>key.endsWith('.dsv')&&atob(value).charCodeAt(0)===90)");
         js(app,"leaveGame()");
-        waitJs(app,"!!el('nds-count') && innerHeight>innerWidth");
-        require("true".equals(js(app,"el('nds-count').textContent==='1 jogo' && el('game-count').textContent==='1 jogo'")),"Mixed-console library counts incorrect");
-        require("true".equals(js(app,"el('nds-category').click();el('list').querySelectorAll('article').length===1 && el('list').innerText.includes('Nintendo DS')")),"DS category failed");
+        waitJs(app,"!!el('library-count') && innerHeight>innerWidth");
+        require("true".equals(js(app,"el('library-count').textContent==='2'")),"Mixed-console library count incorrect");
+        require("true".equals(js(app,"document.querySelector('[data-filter=nds]').click();el('list').querySelectorAll('article').length===1 && el('list').innerText.includes('Nintendo DS')")),"DS filter failed");
         // Full-size DS checkpoints must survive the same export used by the app.
         js(app,"el('exp').click()");Thread.sleep(2500);
         getUiAutomation().executeShellCommand("input keyevent 4").close();
@@ -280,9 +286,9 @@ public class OfflineSmokeRunner extends Instrumentation {
                 return;
             }
             waitJs(app,"document.querySelectorAll('#gallery button').length===14");
-            require("true".equals(js(app,"openPage('categories'); !el('categories-page').hidden && el('game-count').textContent==='0 jogos'")),"Empty category count");
-            require("true".equals(js(app,"el('gba-category').click(); !el('home-page').hidden && el('recent').hidden")),"Category navigation failed");
-            require("true".equals(js(app,"document.querySelector('[data-page=themes]').click(); Array.from(el('gallery').children).every(b=>{b.click();return b.getAttribute('aria-pressed')==='true' && document.documentElement.dataset.theme===b.dataset.id && read('fire-game-theme','')===b.dataset.id && (!themes[b.dataset.id].pattern || getComputedStyle(b.firstChild).backgroundImage.includes('gradient'))})")),"Theme gallery selection failed");
+            require("true".equals(js(app,"openPage('saves'); !el('saves-page').hidden && !el('saves-backup').hidden")),"Empty save navigation failed");
+            require("true".equals(js(app,"openPage('home'); !el('home-page').hidden && el('recent').hidden && !!el('list').querySelector('.library-empty')")),"Empty library failed");
+            require("true".equals(js(app,"document.querySelector('[data-page=settings]').click(); Array.from(el('gallery').children).every(b=>{b.click();return b.getAttribute('aria-pressed')==='true' && document.documentElement.dataset.theme===b.dataset.id && read('fire-game-theme','')===b.dataset.id && (!themes[b.dataset.id].pattern || getComputedStyle(b.firstChild).backgroundImage.includes('gradient'))})")),"Theme gallery selection failed");
             js(app,"document.querySelector('[data-id=ciano]').click();window.scrollTo(0,0)");Thread.sleep(500);capture("studio-themes.png");
             require("true".equals(js(app,"document.querySelectorAll('.mini-display').length===14 && !!document.querySelector('.brand-mark svg')")),"New theme previews or brand missing");
             js(app,"openPage('home');window.scrollTo(0,0)");Thread.sleep(500);capture("studio-empty.png");
@@ -347,10 +353,25 @@ public class OfflineSmokeRunner extends Instrumentation {
             waitJs(app,"settings.speed==='5' && appliedSpeed===5 && speedBtn.textContent==='5×'");
             js(app,"speedBtn.click()");waitJs(app,"settings.speed==='1' && appliedSpeed===1 && !EJS_emulator.isFastForward");
             js(app,"speedBtn.click();speedBtn.click()");waitJs(app,"settings.speed==='3' && appliedSpeed===3 && EJS_emulator.isFastForward");
-            require("true".equals(js(app,"document.getElementById('reopen').click(); !!document.querySelector('#reopen svg path') && document.querySelectorAll('.category summary svg path').length===6 && !!el('pref-hudBattery') && !!el('pref-hudClock') && !!el('pref-hudPerformance') && !document.getElementById('settings-panel').hidden && !document.querySelector('.category[open]')")), "Settings overview failed");
+            js(app,"settings.speed='1';updateSpeed(true)");waitJs(app,"appliedSpeed===1 && !EJS_emulator.isFastForward");Thread.sleep(350);
+            double normalFps=measuredFps(app);
+            js(app,"settings.speed='2';updateSpeed(true)");waitJs(app,"appliedSpeed===2 && EJS_emulator.isFastForward");Thread.sleep(350);
+            double doubleFps=measuredFps(app);
+            js(app,"settings.speed='3';updateSpeed(true)");waitJs(app,"appliedSpeed===3 && EJS_emulator.isFastForward");Thread.sleep(350);
+            double tripleFps=measuredFps(app);
+            js(app,"settings.speed='4';updateSpeed(true)");waitJs(app,"appliedSpeed===4 && EJS_emulator.isFastForward");Thread.sleep(350);
+            double fourFps=measuredFps(app);
+            js(app,"settings.speed='5';updateSpeed(true)");waitJs(app,"appliedSpeed===5 && EJS_emulator.isFastForward");Thread.sleep(350);
+            double fiveFps=measuredFps(app);
+            android.util.Log.i("FireGameSpeedMeasure",String.format(java.util.Locale.US,"1x=%.1f 2x=%.1f 3x=%.1f 4x=%.1f 5x=%.1f",normalFps,doubleFps,tripleFps,fourFps,fiveFps));
+            require(normalFps>=30,"Game is too slow at 1x: "+normalFps+" FPS");
+            require(doubleFps>normalFps*1.12,"2x did not accelerate emulated frames: 1x="+normalFps+" 2x="+doubleFps);
+            require("true".equals(js(app,"[3,4,5].every(n=>speedCalls.some(([name,value])=>name==='setFastForwardRatio'&&value===n))")),"3x–5x ratios did not reach the emulator core");
+            js(app,"settings.speed='3';updateSpeed(true)");waitJs(app,"appliedSpeed===3 && EJS_emulator.isFastForward");
+            require("true".equals(js(app,"document.getElementById('reopen').click(); !!document.querySelector('#reopen svg path') && document.querySelectorAll('#settings-tabs button').length===4 && !!el('pref-hudBattery') && !!el('pref-hudClock') && !!el('pref-hudPerformance') && !document.getElementById('settings-panel').hidden && document.querySelector('.category[open]')?.dataset.category==='video'")), "Settings overview failed");
             js(app,"EJS_emulator.pause()");Thread.sleep(1400);capture("studio-settings.png");js(app,"EJS_emulator.play()");
             require("true".equals(js(app,"(()=>{const p=el('settings-panel'),r=p.getBoundingClientRect();return p.contains(document.elementFromPoint(r.left+r.width/2,r.top+40))})()")),"Settings panel is obscured");
-            require("true".equals(js(app,"document.querySelector('.category summary').click(); document.getElementById('pref-fit').offsetHeight>0 && !document.getElementById('pref-volume').offsetHeight")), "Video category failed");
+            require("true".equals(js(app,"!!document.querySelector('.fit-options button[aria-pressed=true]')?.offsetHeight && !document.getElementById('pref-volume').offsetHeight && (activateGameSettings('audio'),!!el('pref-volume').offsetHeight) && (activateGameSettings('video'),true)")), "Settings tabs failed");
             require("true".equals(js(app,"Array.from(document.querySelectorAll('#quick button')).map(b=>b.id).join()==='save-point,load-point,all-points' && el('load-point').disabled")), "Quick menu order failed");
             require("true".equals(js(app,"[[0,-.4,4],[0,.4,5],[-.4,0,6],[.4,0,7]].every(([x,y,d])=>directionCodes(x,y,false).join()===String(d)) && directionCodes(.32,.45,false).length===1 && directionCodes(.4,.4,true).length===2")), "Directional mapping failed");
             require("true".equals(js(app,"(()=>{const b=buttons.B.getBoundingClientRect();return actionAt((b.left+b.right)/2,(b.top+b.bottom)/2,'A')==='B' && directionCodes(.05,0,false)[0]===7 && ['glass','retro','minimal'].every(v=>[...el('pref-skin').options].some(o=>o.value===v)) && getComputedStyle(buttons.A).webkitTapHighlightColor==='rgba(0, 0, 0, 0)'})()")),"Touch targets, new designs or touch highlight failed");
@@ -371,7 +392,7 @@ public class OfflineSmokeRunner extends Instrumentation {
             waitJs(app,"EJS_emulator.gameManager.getFrameNum()>window.layoutFrame+3");
             js(app,"EJS_emulator.pause();updateCanvasCrop()");Thread.sleep(300);
             android.util.Log.i("FireGameLayout",js(app,"JSON.stringify({window:[innerWidth,innerHeight],game:el('game').getBoundingClientRect().toJSON(),canvas:EJS_emulator.canvas.getBoundingClientRect().toJSON(),buffer:[EJS_emulator.canvas.width,EJS_emulator.canvas.height],aspect:EJS_emulator.gameManager.getVideoDimensions('aspect'),fit:document.body.dataset.fit,screen:document.body.dataset.screen})"));
-            android.util.Log.i("FireGameBackdrop",js(app,"JSON.stringify({root:el('game').querySelector('.ejs_canvas_parent').getBoundingClientRect().toJSON(),fit:getComputedStyle(EJS_emulator.canvas).objectFit,rendering:getComputedStyle(EJS_emulator.canvas).imageRendering,backdrop:backdrop.isConnected?getComputedStyle(backdrop).display:'detached',video:[backdropVideo.readyState,backdropVideo.videoWidth],pixel:[...backdrop.getContext('2d').getImageData(24,16,1,1).data]})"));
+            android.util.Log.i("FireGameBackdrop",js(app,"JSON.stringify({root:el('game').querySelector('.ejs_canvas_parent').getBoundingClientRect().toJSON(),fit:getComputedStyle(EJS_emulator.canvas).objectFit,rendering:getComputedStyle(EJS_emulator.canvas).imageRendering,backdrop:backdrop.isConnected?getComputedStyle(backdrop).display:'detached',pixel:[...backdrop.getContext('2d').getImageData(12,8,1,1).data]})"));
             capture("controls-wide.png");
             require("true".equals(js(app,"['A','D'].every(k=>{const b=buttons[k],r=b.getBoundingClientRect(),top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return b===top||b.contains(top)})")),"Fullscreen game canvas obscures touch controls");
             require("true".equals(js(app,"(()=>{const r=el('game').querySelector('.ejs_canvas_parent').getBoundingClientRect();return getComputedStyle(EJS_emulator.canvas).objectFit==='cover' && getComputedStyle(EJS_emulator.canvas).imageRendering==='pixelated' && settings.fit==='ambient' && document.body.dataset.screen==='full' && Math.abs(r.width/r.height-1.5)<.01 && r.width<innerWidth && r.width>innerWidth*.7 && !getComputedStyle(el('game-backdrop')).display.includes('none')})()")),"GBA image is cropped or backdrop is missing");
@@ -418,8 +439,12 @@ public class OfflineSmokeRunner extends Instrumentation {
             }
             js(app,"leaveGame();true");
             waitJs(app,"!!document.getElementById('continue') && !document.getElementById('saved').hidden");
-            require("true".equals(js(app,"el('game-count').textContent==='1 jogo' && !el('recent').hidden && el('recent-games').children.length===1 && document.querySelector('[data-id=dourado]').getAttribute('aria-pressed')==='true'")),"Library or theme after returning failed");
-            require("true".equals(js(app,"el('search').value='impossivel';render();!el('list').querySelector('article') && (el('gba-category').click(),el('list').querySelectorAll('article').length===1)")),"Search or category reset failed");
+            require("true".equals(js(app,"el('library-count').textContent==='1' && !el('recent').hidden && el('recent-games').children.length===1 && document.querySelector('[data-id=dourado]').getAttribute('aria-pressed')==='true'")),"Library or theme after returning failed");
+            js(app,"openPage('saves')");
+            waitJs(app,"document.querySelectorAll('.save-game').length===1 && document.querySelector('.cartridge-status').textContent.includes('Gravado no aparelho') && !!document.querySelector('.save-preview button')");
+            capture("saves-page.png");
+            js(app,"openPage('home')");
+            require("true".equals(js(app,"el('search').value='impossivel';render();!el('list').querySelector('article') && (el('search').value='',document.querySelector('[data-filter=gba]').click(),el('list').querySelectorAll('article').length===1)")),"Search or filter reset failed");
             // Exercise Android's file chooser callback and WebView image decoding.
             android.content.ContentValues imageValues = new android.content.ContentValues();
             imageValues.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME,"firegame-cover-test.png");

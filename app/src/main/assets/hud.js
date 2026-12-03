@@ -1,7 +1,7 @@
 // Measures emulated frames, not the Android screen refresh rate.
 for(const [key,value] of Object.entries({hudBattery:true,hudClock:true,hudPerformance:false}))if(typeof settings[key]!=='boolean')settings[key]=value;
 for(const [key,label] of [['hudBattery','Mostrar bateria'],['hudClock','Mostrar horário'],['hudPerformance','Mostrar desempenho (FPS emulados)']])setting(key,label,null,'checkbox');
-addCategory('Indicadores na tela','sliders',['pref-hudBattery','pref-hudClock','pref-hudPerformance']);
+for(const key of ['hudBattery','hudClock','hudPerformance'])advancedGroup.append(el('pref-'+key).closest('.setting'));
 const gameHud=make('aside');gameHud.id='game-hud';gameHud.setAttribute('aria-label','Indicadores do jogo');
 const hudBattery=make('span'),hudClock=make('span'),hudPerformance=make('span');hudBattery.id='hud-battery';hudClock.id='hud-clock';hudPerformance.id='hud-performance';
 gameHud.append(hudBattery,hudClock,hudPerformance);document.body.append(gameHud);
