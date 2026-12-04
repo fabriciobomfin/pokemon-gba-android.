@@ -360,6 +360,13 @@ public class OfflineSmokeRunner extends Instrumentation {
             js(app,"EJS_emulator.canvas.style.removeProperty('visibility');backdrop.style.removeProperty('visibility')");
             android.util.Log.i("FireGameRenderDelta",String.format(java.util.Locale.US,"hidden=%.1f",noDrawFps));
             double normalFps=measuredFps(app,3000);
+            js(app,"window.originalBuffer=[EJS_emulator.canvas.width,EJS_emulator.canvas.height];EJS_emulator.canvas.width=720;EJS_emulator.canvas.height=480");
+            Thread.sleep(400);
+            double compactFps=measuredFps(app,3000);
+            android.util.Log.i("FireGameCompactCanvas",js(app,"JSON.stringify({buffer:[EJS_emulator.canvas.width,EJS_emulator.canvas.height],frame:EJS_emulator.gameManager.getFrameNum(),errors:window.runtimeErrors})")+" FPS="+compactFps);
+            capture("compact-canvas.png");
+            js(app,"EJS_emulator.canvas.width=originalBuffer[0];EJS_emulator.canvas.height=originalBuffer[1]");
+            Thread.sleep(350);
             js(app,"settings.speed='2';updateSpeed(true)");waitJs(app,"appliedSpeed===2 && EJS_emulator.isFastForward");Thread.sleep(350);
             double doubleFps=measuredFps(app,4000);
             js(app,"settings.speed='3';updateSpeed(true)");waitJs(app,"appliedSpeed===3 && EJS_emulator.isFastForward");Thread.sleep(350);
