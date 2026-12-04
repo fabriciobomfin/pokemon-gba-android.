@@ -392,7 +392,7 @@ public class OfflineSmokeRunner extends Instrumentation {
             android.util.Log.i("FireGameAudioProbe",js(app,"JSON.stringify(audioProbe)"));
             require("true".equals(js(app,"audioProbe.sources>30 && audioProbe.sounding>20")),"Core produced no continuous test tone");
             android.util.Log.i("FireGameSpeedMeasure",String.format(java.util.Locale.US,"1x=%.1f 2x=%.1f 3x=%.1f 4x=%.1f 5x=%.1f",normalFps,doubleFps,tripleFps,fourFps,fiveFps));
-            require(normalFps>=15,"Game is too slow at 1x on SwiftShader: "+normalFps+" FPS");
+            require(normalFps>=45,"Game is too slow at 1x on SwiftShader: "+normalFps+" FPS");
             require(doubleFps>normalFps*1.12,"2x did not accelerate emulated frames: 1x="+normalFps+" 2x="+doubleFps);
             require(tripleFps>doubleFps*1.04 || doubleFps<65,"3x did not exceed 2x below the device's measured cap: 2x="+doubleFps+" 3x="+tripleFps);
             require("true".equals(js(app,"[3,4,5].every(n=>speedCalls.some(([name,value])=>name==='setFastForwardRatio'&&value===n))")),"3x–5x ratios did not reach the emulator core");

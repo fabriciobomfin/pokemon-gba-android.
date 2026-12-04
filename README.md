@@ -98,4 +98,4 @@ Não adicione jogos, BIOS nem saves pessoais ao git. Eles estão ignorados, e o 
 - O buffer de áudio do núcleo passa de 64 para 192 ms. Isso oferece mais margem para pequenas variações de processamento, com possível acréscimo de até 128 ms na resposta sonora. A velocidade continua aplicada ao núcleo inteiro.
 - A regressão Android gera um tom contínuo original na ROM de teste e injeta toques reais em A e no direcional durante as medições de 1× a 5×. A instrumentação de áudio é optativa e não roda durante partidas normais.
 
-- GBA usa o núcleo WebGL 1 já empacotado; o agendamento segue o navegador em 1× e libera o avanço rápido a partir de 2×.
+- O teste Android usa 720p com renderização SwiftShader por software; isso não representa uma medição no aparelho físico do usuário.
