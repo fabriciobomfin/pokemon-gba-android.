@@ -3,6 +3,23 @@
 // Only the core canvas observation is changed; CSS sizing and control hitboxes
 // keep the real viewport and devicePixelRatio. DS keeps its original path.
 if (!isDS) {
+ // Emscripten copies preMainLoop at initialization, so install this through
+ // the runtime factory before the core is instantiated, not after game start.
+ let factory;
+ Object.defineProperty(window,'EJS_Runtime',{configurable:true,get:()=>factory,set:runtime=>{
+  factory=options=>{
+   const before=options.preMainLoop;
+   options.preMainLoop=()=>{
+    before?.();
+    const core=window.EJS_emulator,state=core?.fireGameRender;if(!state)return;
+    const speed=core.isFastForward?Number(settings.speed):1;
+    if(state.speed!==speed){state.speed=speed;state.index=0;}
+    state.draw=state.index++%speed===0;
+    if(state.draw)state.drawn++;else state.skipped++;
+   };
+   return runtime(options);
+  };
+ }});
  const getContext=HTMLCanvasElement.prototype.getContext;
  HTMLCanvasElement.prototype.getContext=function(type,options){
   if(this===window.EJS_emulator?.canvas&&['webgl','webgl2','experimental-webgl'].includes(type))
@@ -28,14 +45,6 @@ window.installGameRenderer=core=>{
  const gl=core.canvas.getContext('webgl2')||core.canvas.getContext('webgl');
  if(!gl)return;
  const state=core.fireGameRender={draw:true,index:0,speed:1,drawn:0,skipped:0};
- const before=core.Module.preMainLoop;
- core.Module.preMainLoop=()=>{
-  before?.();
-  const speed=core.isFastForward?Number(settings.speed):1;
-  if(state.speed!==speed){state.speed=speed;state.index=0;}
-  state.draw=state.index++%speed===0;
-  if(state.draw)state.drawn++;else state.skipped++;
- };
  // Texture uploads and all emulated CPU/audio/input work still run every frame.
  // Only presentation commands are omitted between visible fast-forward frames.
  for(const name of ['clear','drawArrays','drawElements','flush','finish','blitFramebuffer']){
