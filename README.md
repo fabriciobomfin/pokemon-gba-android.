@@ -97,3 +97,5 @@ Não adicione jogos, BIOS nem saves pessoais ao git. Eles estão ignorados, e o 
 - Um único agendador grava o cartucho a cada 5 segundos por padrão e ao sair/pausar. A rotina duplicada do EmulatorJS foi desativada. Perfis antigos migram para pelo menos 5 segundos; os arquivos e backups mantêm o formato.
 - O buffer de áudio do núcleo passa de 64 para 192 ms. Isso oferece mais margem para pequenas variações de processamento, com possível acréscimo de até 128 ms na resposta sonora. A velocidade continua aplicada ao núcleo inteiro.
 - A regressão Android gera um tom contínuo original na ROM de teste e injeta toques reais em A e no direcional durante as medições de 1× a 5×. A instrumentação de áudio é optativa e não roda durante partidas normais.
+
+- GBA usa o núcleo WebGL 1 já empacotado; o agendamento segue o navegador em 1× e libera o avanço rápido a partir de 2×.
