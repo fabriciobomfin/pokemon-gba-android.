@@ -315,7 +315,7 @@ public class OfflineSmokeRunner extends Instrumentation {
             rom[0xb2]=(byte)0x96;
             // Continuous channel-2 square tone while the ROM handles button input.
             int[] program={0xe3a07301,0xe3a08080,0xe1c788b4,
-                0xe3a08c11,0xe2888077,0xe1c788b0,
+                0xe3a08c22,0xe2888077,0xe1c788b0,
                 0xe3a08002,0xe1c788b2,
                 0xe3a08cf0,0xe2888080,0xe1c786b8,
                 0xe3a08c87,0xe28880c0,0xe1c786bc,
@@ -376,6 +376,7 @@ public class OfflineSmokeRunner extends Instrumentation {
             js(app,"speedBtn.click();speedBtn.click()");waitJs(app,"settings.speed==='3' && appliedSpeed===3 && EJS_emulator.isFastForward");
             js(app,"settings.speed='1';updateSpeed(true)");waitJs(app,"appliedSpeed===1 && !EJS_emulator.isFastForward");Thread.sleep(350);
             require("true".equals(js(app,"EJS_emulator.canvas.width===480 && EJS_emulator.canvas.height===320 && !EJS_emulator.saveSaveInterval && getComputedStyle(EJS_emulator.canvas).filter==='none'")),"GBA render size, redundant autosave or identity filter regression");
+            android.util.Log.i("FireGameAudioStart",js(app,"JSON.stringify(window.audioProbe)"));
             waitJs(app,"window.audioProbe?.sounding>5");
             double normalFps=measuredFps(app,3000);
             js(app,"settings.speed='2';updateSpeed(true)");waitJs(app,"appliedSpeed===2 && EJS_emulator.isFastForward");Thread.sleep(350);
