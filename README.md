@@ -99,3 +99,5 @@ Não adicione jogos, BIOS nem saves pessoais ao git. Eles estão ignorados, e o 
 - A regressão Android gera um tom contínuo original na ROM de teste e injeta toques reais em A e no direcional durante as medições de 1× a 5×. A instrumentação de áudio é optativa e não roda durante partidas normais.
 
 - O teste Android usa 720p com renderização SwiftShader por software; isso não representa uma medição no aparelho físico do usuário.
+
+- Em avanço rápido, o GBA apresenta um quadro a cada N passos da emulação, preservando CPU, áudio e entradas em todos os passos. O buffer gráfico é preservado entre apresentações.

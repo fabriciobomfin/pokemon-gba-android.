@@ -389,7 +389,8 @@ public class OfflineSmokeRunner extends Instrumentation {
             double fourFps=measuredFps(app,2500);
             js(app,"settings.speed='5';updateSpeed(true)");waitJs(app,"appliedSpeed===5 && EJS_emulator.isFastForward");Thread.sleep(350);
             double fiveFps=measuredFps(app,2500);
-            android.util.Log.i("FireGameAudioProbe",js(app,"JSON.stringify(audioProbe)"));
+            android.util.Log.i("FireGameAudioProbe",js(app,"JSON.stringify({audio:audioProbe,render:EJS_emulator.fireGameRender})"));
+            require("true".equals(js(app,"EJS_emulator.fireGameRender.skipped>20")),"Fast-forward did not omit intermediate presentations");
             require("true".equals(js(app,"audioProbe.sources>30 && audioProbe.sounding>20")),"Core produced no continuous test tone");
             android.util.Log.i("FireGameSpeedMeasure",String.format(java.util.Locale.US,"1x=%.1f 2x=%.1f 3x=%.1f 4x=%.1f 5x=%.1f",normalFps,doubleFps,tripleFps,fourFps,fiveFps));
             require(normalFps>=45,"Game is too slow at 1x on SwiftShader: "+normalFps+" FPS");

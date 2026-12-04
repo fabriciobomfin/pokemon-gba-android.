@@ -3,6 +3,12 @@
 // Only the core canvas observation is changed; CSS sizing and control hitboxes
 // keep the real viewport and devicePixelRatio. DS keeps its original path.
 if (!isDS) {
+ const getContext=HTMLCanvasElement.prototype.getContext;
+ HTMLCanvasElement.prototype.getContext=function(type,options){
+  if(this===window.EJS_emulator?.canvas&&['webgl','webgl2','experimental-webgl'].includes(type))
+   options={...options,preserveDrawingBuffer:true};
+  return getContext.call(this,type,options);
+ };
  const NativeResizeObserver=window.ResizeObserver;
  window.ResizeObserver=class extends NativeResizeObserver {
   constructor(callback){
@@ -16,6 +22,27 @@ if (!isDS) {
   }
  };
 }
+
+window.installGameRenderer=core=>{
+ if(isDS||core.fireGameRender)return;
+ const gl=core.canvas.getContext('webgl2')||core.canvas.getContext('webgl');
+ if(!gl)return;
+ const state=core.fireGameRender={draw:true,index:0,speed:1,drawn:0,skipped:0};
+ const before=core.Module.preMainLoop;
+ core.Module.preMainLoop=()=>{
+  before?.();
+  const speed=core.isFastForward?Number(settings.speed):1;
+  if(state.speed!==speed){state.speed=speed;state.index=0;}
+  state.draw=state.index++%speed===0;
+  if(state.draw)state.drawn++;else state.skipped++;
+ };
+ // Texture uploads and all emulated CPU/audio/input work still run every frame.
+ // Only presentation commands are omitted between visible fast-forward frames.
+ for(const name of ['clear','drawArrays','drawElements','flush','finish','blitFramebuffer']){
+  if(typeof gl[name]!=='function')continue;
+  const call=gl[name].bind(gl);gl[name]=(...args)=>{if(state.draw)return call(...args)};
+ }
+};
 
 // Opt-in instrumentation only. Normal gameplay adds no audio callback work.
 if(localStorage.getItem('fire-game-audio-probe')==='1'){
