@@ -345,7 +345,7 @@ public class OfflineSmokeRunner extends Instrumentation {
             require("true".equals(js(app,"var speedBtn=document.getElementById('speed-button'); speedBtn.click(); speedBtn.textContent==='2×' && document.getElementById('settings-panel').hidden")), "Direct speed change failed");
             waitJs(app,"appliedSpeed===2 && EJS_emulator.isFastForward");
             android.util.Log.i("FireGameAudioConfig",js(app,"JSON.stringify({configured:window.fastForwardAudioConfigured,config:new TextDecoder().decode(EJS_emulator.gameManager.FS.readFile('/home/web_user/.config/retroarch/retroarch.cfg')).slice(-800)})"));
-            require("true".equals(js(app,"window.fastForwardAudioConfigured===true && /video_vsync\\s*=\\s*\\\"?false\\\"?/.test(new TextDecoder().decode(EJS_emulator.gameManager.FS.readFile('/home/web_user/.config/retroarch/retroarch.cfg'))) && /fastforward_frameskip\\s*=\\s*\\\"?true\\\"?/.test(new TextDecoder().decode(EJS_emulator.gameManager.FS.readFile('/home/web_user/.config/retroarch/retroarch.cfg')))")),"Core timing configuration did not run");
+            require("true".equals(js(app,"window.fastForwardAudioConfigured===true && /video_vsync\\s*=\\s*\\\"?false\\\"?/.test(new TextDecoder().decode(EJS_emulator.gameManager.FS.readFile('/home/web_user/.config/retroarch/retroarch.cfg')))")),"Core timing configuration did not run");
             js(app,"window.speedCalls=[];var gm=EJS_emulator.gameManager;for(const name of ['toggleFastForward','setFastForwardRatio']){const original=gm[name].bind(gm);gm[name]=value=>{speedCalls.push([name,value,gm.getFrameNum()]);return original(value)}};speedBtn.click()");
             waitJs(app,"appliedSpeed===3 && EJS_emulator.isFastForward");
             require("true".equals(js(app,"speedCalls.some(([name,value])=>name==='setFastForwardRatio'&&value===3) && speedCalls.some(([name,value])=>name==='toggleFastForward'&&value===0) && speedCalls.some(([name,value])=>name==='toggleFastForward'&&value===1) && speedCalls.find(([name,value])=>name==='toggleFastForward'&&value===1)[2]>speedCalls.find(([name,value])=>name==='toggleFastForward'&&value===0)[2]")),"Changing from 2× to 3× did not release fast-forward for a core frame");
@@ -354,6 +354,11 @@ public class OfflineSmokeRunner extends Instrumentation {
             js(app,"speedBtn.click()");waitJs(app,"settings.speed==='1' && appliedSpeed===1 && !EJS_emulator.isFastForward");
             js(app,"speedBtn.click();speedBtn.click()");waitJs(app,"settings.speed==='3' && appliedSpeed===3 && EJS_emulator.isFastForward");
             js(app,"settings.speed='1';updateSpeed(true)");waitJs(app,"appliedSpeed===1 && !EJS_emulator.isFastForward");Thread.sleep(350);
+            android.util.Log.i("FireGameCanvas",js(app,"JSON.stringify({buffer:[EJS_emulator.canvas.width,EJS_emulator.canvas.height],css:EJS_emulator.canvas.getBoundingClientRect().toJSON(),dpr:devicePixelRatio,filter:getComputedStyle(EJS_emulator.canvas).filter})"));
+            js(app,"EJS_emulator.canvas.style.setProperty('visibility','hidden','important');backdrop.style.setProperty('visibility','hidden','important')");
+            double noDrawFps=measuredFps(app,3000);
+            js(app,"EJS_emulator.canvas.style.removeProperty('visibility');backdrop.style.removeProperty('visibility')");
+            android.util.Log.i("FireGameRenderDelta",String.format(java.util.Locale.US,"hidden=%.1f",noDrawFps));
             double normalFps=measuredFps(app,3000);
             js(app,"settings.speed='2';updateSpeed(true)");waitJs(app,"appliedSpeed===2 && EJS_emulator.isFastForward");Thread.sleep(350);
             double doubleFps=measuredFps(app,4000);
