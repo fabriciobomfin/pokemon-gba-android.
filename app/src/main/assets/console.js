@@ -387,7 +387,11 @@ function paintBackdrop(){
   backdropFrame=frame;
   const aspect=Number(e.gameManager.getVideoDimensions('aspect'))||1.5;
   const width=Math.min(source.width,source.height*aspect);
-  backdrop.getContext('2d',{alpha:false}).drawImage(source,(source.width-width)/2,0,width,source.height,0,0,backdrop.width,backdrop.height);
+  const context=backdrop.getContext('2d',{alpha:false});
+  context.drawImage(source,(source.width-width)/2,0,width,source.height,0,0,backdrop.width,backdrop.height);
+  const pixels=context.getImageData(0,0,backdrop.width,backdrop.height).data;
+  const average=(start,end)=>{let rgb=[0,0,0],count=0;for(let y=0;y<16;y++)for(let x=start;x<end;x++){const i=(y*24+x)*4;for(let c=0;c<3;c++)rgb[c]+=pixels[i+c];count++}return 'rgb('+rgb.map(v=>Math.round(v/count*.6)).join(',')+')'};
+  const gradient=context.createLinearGradient(0,0,24,0);gradient.addColorStop(0,average(0,8));gradient.addColorStop(1,average(16,24));context.fillStyle=gradient;context.fillRect(0,0,24,16);
  }catch(error){console.warn('Fundo dinâmico indisponível',error)}
 }
 // Read the GPU only once at startup; periodic readbacks stall video and audio.
@@ -411,7 +415,7 @@ function updateCanvasCrop(){
 function apply(){
  applyTheme(settings.theme);write('fire-game-theme',settings.theme);document.body.dataset.screen='full';
  for(const key of ['focus','contrast','bigtext'])document.body.classList.toggle(key,!!settings[key]);document.body.classList.toggle('scan',['lcd','crt'].includes(settings.filter));
- const canvas=emulator()?.canvas;if(canvas){canvas.style.setProperty('object-fit',!isDS?'cover':'contain','important');canvas.style.setProperty('image-rendering',!isDS||el('sharp-image').checked?'pixelated':'auto','important');canvas.style.filter=settings.brightness===100&&settings.saturation===100&&['original','lcd'].includes(settings.filter)?'none':'brightness('+settings.brightness+'%) saturate('+settings.saturation+'%) '+({mono:'grayscale(1)',warm:'sepia(.35)',lcd:'contrast(.9)',crt:'contrast(1.18)'}[settings.filter]||'')}
+ const canvas=emulator()?.canvas;if(canvas){canvas.style.setProperty('object-fit',!isDS?'cover':'contain','important');canvas.style.setProperty('image-rendering',!isDS||el('sharp-image').checked?'pixelated':'auto','important');canvas.style.filter=settings.brightness===100&&settings.saturation===100&&settings.filter==='original'?'none':'brightness('+settings.brightness+'%) saturate('+settings.saturation+'%) '+({mono:'grayscale(1)',warm:'sepia(.35)',lcd:'contrast(.9)',crt:'contrast(1.18)'}[settings.filter]||'')}
  Android.orientation(settings.orientation==='vertical'?1:settings.orientation==='horizontal'?2:0);Android.immersive(!!settings.focus);
  const e=emulator();
  applyDSDisplay();
@@ -424,7 +428,7 @@ el('sharp-image').addEventListener('change',apply);el('control-size').addEventLi
 new ResizeObserver(place).observe(deck);new ResizeObserver(()=>{updateCanvasCrop();applyDSDisplay()}).observe(el('game'));apply();
 function hideEmulatorMenu(){const menu=emulator()?.elements?.menuToggle;if(menu)menu.remove();}
 new MutationObserver(hideEmulatorMenu).observe(el('game'),{childList:true,subtree:true});hideEmulatorMenu();
-window.EJS_onGameStart=()=>{const core=emulator();core.changeSettingOption('save-save-interval','0');core.gameManager.setVSync(false);hideEmulatorMenu();refreshCheckpoint();updateMeta(rom.id,{last:Date.now(),sessions:(gameMeta(rom.id).sessions||0)+1});apply();say('Jogando offline');if(backdrop)setTimeout(paintBackdrop,1500);
+window.EJS_onGameStart=()=>{const core=emulator();core.changeSettingOption('save-save-interval','0');core.gameManager.setVSync(false);if(core.Module.AL)core.Module.AL.QUEUE_LOOKAHEAD=.18;hideEmulatorMenu();refreshCheckpoint();updateMeta(rom.id,{last:Date.now(),sessions:(gameMeta(rom.id).sessions||0)+1});apply();say('Jogando offline');if(backdrop)setTimeout(paintBackdrop,1500);
  try{const pending=JSON.parse(sessionStorage.getItem('fire-game-restore')||'null');if(pending?.id===rom.id&&Number.isSafeInteger(pending.time)){sessionStorage.removeItem('fire-game-restore');setTimeout(()=>useCheckpoint(false,[rom.id,pending.time]),350)}}catch{sessionStorage.removeItem('fire-game-restore')}
  setInterval(()=>{
  const e=emulator();if(document.hidden||!e?.started||e.paused)return;activeSeconds++;if(activeSeconds%15===0)updateMeta(rom.id,{seconds:(gameMeta(rom.id).seconds||0)+15});if(activeSeconds%Number(settings.interval)===0)saveGame(false);

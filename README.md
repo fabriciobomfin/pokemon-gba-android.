@@ -95,5 +95,5 @@ Não adicione jogos, BIOS nem saves pessoais ao git. Eles estão ignorados, e o 
 - O canvas WebGL do GBA usa 480×320, com ampliação CSS pixelada e proporção 3:2; o DS mantém a resolução anterior. A resolução física do celular não aumenta o detalhe da ROM.
 - O fundo amostra as cores uma única vez após iniciar, evitando cópias GPU→CPU durante a partida. Brilho e saturação padrão não criam um filtro de tela inteira.
 - Um único agendador grava o cartucho a cada 5 segundos por padrão e ao sair/pausar. A rotina duplicada do EmulatorJS foi desativada. Perfis antigos migram para pelo menos 5 segundos; os arquivos e backups mantêm o formato.
-- O buffer de áudio do núcleo passa de 64 para 128 ms. Isso oferece mais margem para pequenas variações de processamento, com possível acréscimo de até 64 ms na resposta sonora. A velocidade continua aplicada ao núcleo inteiro.
+- O buffer de áudio do núcleo passa de 64 para 192 ms. Isso oferece mais margem para pequenas variações de processamento, com possível acréscimo de até 128 ms na resposta sonora. A velocidade continua aplicada ao núcleo inteiro.
 - A regressão Android gera um tom contínuo original na ROM de teste e injeta toques reais em A e no direcional durante as medições de 1× a 5×. A instrumentação de áudio é optativa e não roda durante partidas normais.

@@ -51,6 +51,7 @@ public class OfflineSmokeRunner extends Instrumentation {
         String coordinates=js(app,"JSON.stringify(['A','D'].map(id=>{const r=buttons[id].getBoundingClientRect();return [(r.left+r.width*(id==='D'?.8:.5))*devicePixelRatio,(r.top+r.height*.5)*devicePixelRatio]}))");
         org.json.JSONArray points=new org.json.JSONArray(new org.json.JSONArray("["+coordinates+"]").getString(0));
         int[] origin=new int[2];runOnMainSync(()->app.web.getLocationOnScreen(origin));
+        js(app,"if(window.audioProbe)Object.assign(audioProbe,{sources:0,sounding:0,gaps:0,maxGapMs:0,lastEnd:0})");
         long first=Long.parseLong(js(app,"EJS_emulator.gameManager.getFrameNum()")),start=System.nanoTime();
         int index=0;
         while((System.nanoTime()-start)/1_000_000<durationMs){
@@ -65,6 +66,7 @@ public class OfflineSmokeRunner extends Instrumentation {
             Thread.sleep(90);
         }
         long last=Long.parseLong(js(app,"EJS_emulator.gameManager.getFrameNum()"));
+        android.util.Log.i("FireGameAudioDuringTouch",js(app,"JSON.stringify({speed:settings.speed,...audioProbe,buffer:[EJS_emulator.canvas.width,EJS_emulator.canvas.height]})"));
         return (last-first)*1_000_000_000.0/(System.nanoTime()-start);
     }
 

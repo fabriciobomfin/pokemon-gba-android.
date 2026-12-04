@@ -123,3 +123,10 @@ body[data-skin=cross] #console .pad.cross{background:linear-gradient(90deg,trans
 @media(orientation:portrait){#settings-panel{inset:auto 0 0!important;width:100%!important;max-height:82dvh!important;height:auto;min-height:45dvh;border-left:0;border-top:1px solid var(--line);border-radius:24px 24px 0 0;padding-bottom:max(22px,env(safe-area-inset-bottom))!important}}
 @media(min-width:650px){.home-intro h2{font-size:42px}#list{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-height:430px) and (orientation:landscape){#settings-panel{padding:13px 18px!important}.panel-head{margin-bottom:8px;padding-bottom:8px}#quick{margin:8px 0}#settings-tabs{margin-bottom:8px}#tool-rail{height:54px}}
+
+/* Gameplay uses cheap composited controls: no filters or animated shadows on touch. */
+body[data-system] #console .pad,body[data-system] #console .pad:active,body[data-system]:not(.editing) #console .pad.pressed{filter:none!important;backdrop-filter:none!important;transition:none!important;box-shadow:none!important;will-change:transform}
+body[data-system] #console .pad.pressed{border-color:var(--accent);opacity:1}
+body[data-system] #console .pad.cross .lit{text-shadow:none}
+body[data-system=gba] #game-backdrop{filter:none!important;image-rendering:auto!important}
+body[data-system] #game .ejs_canvas_parent{isolation:isolate}
