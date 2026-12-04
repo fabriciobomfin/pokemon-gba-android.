@@ -36,12 +36,12 @@ window.startPerformanceDiagnostic=()=>{
   if(now-began<20000)return;
   clearInterval(timer);observer?.disconnect();document.removeEventListener('pointerdown',touched,true);diagnosticRunning=false;
   const average=key=>samples.reduce((sum,sample)=>sum+sample[key],0)/samples.length;
-  let gl;try{gl=core.canvas.getContext('webgl2')||core.canvas.getContext('webgl')}catch{}
+  let gl,gpu;try{gl=core.canvas.getContext('webgl2')||core.canvas.getContext('webgl');gpu=gl?.getExtension('WEBGL_debug_renderer_info')}catch{}
   const report={fireGame:'4.2-diagnostico',device:JSON.parse(Android.diagnosticDevice()),system:isDS?'DS':'GBA',speed:settings.speed,durationMs:Math.round(now-began),touches,
    fpsAverage:+average('fps').toFixed(1),fpsMinimum:+Math.min(...samples.map(sample=>sample.fps)).toFixed(1),maxEventDelayMs:Math.round(Math.max(...samples.map(sample=>sample.delay))),longTasks,longTaskMs:Math.round(longTaskMs),
    audioState:context?.audioCtx.state,audioSampleRate:context?.audioCtx.sampleRate,audioBaseLatency:context?.audioCtx.baseLatency,emptyAudioQueueSamples:samples.filter(sample=>sample.queuedMs!==null&&sample.queuedMs<1).length,
    samples: samples.map(sample=>({fps:+sample.fps.toFixed(1),delay:Math.round(sample.delay),queuedMs:sample.queuedMs===null?null:Math.round(sample.queuedMs)})),
-   canvas:[core.canvas.width,core.canvas.height],viewport:[innerWidth,innerHeight,devicePixelRatio],renderer:gl?gl.getParameter(gl.RENDERER):'indisponível',filter:core.canvas.style.filter,fit:settings.fit,saveInterval:settings.interval,duplicateAutosave:!!core.saveSaveInterval};
+   canvas:[core.canvas.width,core.canvas.height],viewport:[innerWidth,innerHeight,devicePixelRatio],renderer:gl?gl.getParameter(gpu?gpu.UNMASKED_RENDERER_WEBGL:gl.RENDERER):'indisponível',filter:core.canvas.style.filter,fit:settings.fit,saveInterval:settings.interval,duplicateAutosave:!!core.saveSaveInterval};
   window.lastPerformanceReport=JSON.stringify(report);Android.copyDiagnostic(window.lastPerformanceReport);banner.textContent='Diagnóstico copiado. Cole na conversa.';setTimeout(()=>banner.remove(),7000);
  },250);
  window.addEventListener('pagehide',()=>{clearInterval(timer);observer?.disconnect();document.removeEventListener('pointerdown',touched,true);banner.remove();diagnosticRunning=false},{once:true});
