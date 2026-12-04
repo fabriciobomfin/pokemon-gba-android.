@@ -270,7 +270,11 @@ function waitForCoreFrame(e,generation){
  return new Promise(resolve=>{
   function check(){
    if(generation!==speedGeneration||emulator()!==e||!e.started||e.paused||document.hidden)return resolve(false);
-   if(e.gameManager.getFrameNum()!==frame)return resolve(true);
+   // This counter advances before runloop_iterate. With Asyncify, a
+   // JavaScript callback may run before that iteration has finished.
+   // Two increments prove one complete core iteration saw fast-forward off.
+   const next=e.gameManager.getFrameNum();
+   if(next<frame||next-frame>=2)return resolve(true);
    setTimeout(check,16);
   }
   setTimeout(check,16);
