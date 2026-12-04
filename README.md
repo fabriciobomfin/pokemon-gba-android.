@@ -100,4 +100,4 @@ Não adicione jogos, BIOS nem saves pessoais ao git. Eles estão ignorados, e o 
 
 - O teste Android usa 720p com renderização SwiftShader por software; isso não representa uma medição no aparelho físico do usuário.
 
-- Em avanço rápido, o GBA apresenta um quadro a cada N passos da emulação, preservando CPU, áudio e entradas em todos os passos. O buffer gráfico é preservado entre apresentações.
+- A versão 4.2-diagnostico inclui um registro optativo de 20 segundos em Avançado, que copia o relatório local para a área de transferência. Não envia dados automaticamente nem inclui ROM, imagem ou save. A resolução completa do problema de áudio/desempenho ainda não foi confirmada.

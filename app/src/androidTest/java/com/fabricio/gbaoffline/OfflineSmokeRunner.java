@@ -334,6 +334,17 @@ public class OfflineSmokeRunner extends Instrumentation {
             runOnMainSync(() -> app.onActivityResult(12,Activity.RESULT_OK,new Intent().setData(Uri.fromFile(file))));
             waitJs(app, "location.pathname.endsWith('/play.html') && !!window.EJS_emulator");
             waitJs(app, "!!(window.EJS_emulator && EJS_emulator.started && EJS_emulator.gameManager && EJS_emulator.gameManager.getFrameNum()>120)");
+            if("diagnostic-ui".equals(phase)){
+                js(app,"toggleSettings(true);activateGameSettings('advanced');el('performance-diagnostic').click()");
+                waitJs(app,"!!window.lastPerformanceReport");
+                org.json.JSONObject diagnostic=new org.json.JSONObject(new org.json.JSONArray("["+js(app,"lastPerformanceReport")+"]").getString(0));
+                require(diagnostic.getDouble("fpsAverage")>0 && diagnostic.getJSONArray("canvas").getInt(0)==480 && !diagnostic.getBoolean("duplicateAutosave"),"Diagnostic report is incomplete");
+                java.util.concurrent.atomic.AtomicReference<String> clipboard=new java.util.concurrent.atomic.AtomicReference<>();
+                runOnMainSync(()->{android.content.ClipboardManager manager=(android.content.ClipboardManager)app.getSystemService(android.content.Context.CLIPBOARD_SERVICE);clipboard.set(manager.getPrimaryClip().getItemAt(0).getText().toString());});
+                require(clipboard.get()!=null && clipboard.get().contains("4.2-diagnostico"),"Diagnostic was not copied to clipboard");
+                android.util.Log.i("FireGameDeviceDiagnostic",diagnostic.toString());
+                Bundle result=new Bundle();result.putString("stream","\nOK (1 test)\n");finish(Activity.RESULT_OK,result);return;
+            }
             require("true".equals(js(app,"settings.theme==='ciano' && EJS_emulator.canvas.width>=240")),"GBA canvas missing");
             android.graphics.Bitmap screenshot = null;
             for(int attempt=0;attempt<40;attempt++){
@@ -390,7 +401,6 @@ public class OfflineSmokeRunner extends Instrumentation {
             js(app,"settings.speed='5';updateSpeed(true)");waitJs(app,"appliedSpeed===5 && EJS_emulator.isFastForward");Thread.sleep(350);
             double fiveFps=measuredFps(app,2500);
             android.util.Log.i("FireGameAudioProbe",js(app,"JSON.stringify({audio:audioProbe,render:EJS_emulator.fireGameRender})"));
-            require("true".equals(js(app,"EJS_emulator.fireGameRender.skipped>20")),"Fast-forward did not omit intermediate presentations");
             require("true".equals(js(app,"audioProbe.sources>30 && audioProbe.sounding>20")),"Core produced no continuous test tone");
             android.util.Log.i("FireGameSpeedMeasure",String.format(java.util.Locale.US,"1x=%.1f 2x=%.1f 3x=%.1f 4x=%.1f 5x=%.1f",normalFps,doubleFps,tripleFps,fourFps,fiveFps));
             require(normalFps>=45,"Game is too slow at 1x on SwiftShader: "+normalFps+" FPS");

@@ -116,6 +116,21 @@ public class MainActivity extends Activity {
         return "application/octet-stream";
     }
     public class Bridge {
+        @JavascriptInterface public String diagnosticDevice() {
+            try {
+                JSONObject device=new JSONObject().put("model",android.os.Build.MODEL).put("manufacturer",android.os.Build.MANUFACTURER).put("sdk",android.os.Build.VERSION.SDK_INT);
+                if(android.os.Build.VERSION.SDK_INT>=26){android.content.pm.PackageInfo provider=WebView.getCurrentWebViewPackage();if(provider!=null)device.put("webview",provider.versionName);}
+                return device.toString();
+            }catch(Exception ignored){return "{}";}
+        }
+        @JavascriptInterface public void copyDiagnostic(String report) {
+            if(report==null||report.length()>65536)return;
+            runOnUiThread(()->{
+                android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Diagnóstico Fire Game",report));
+                Toast.makeText(MainActivity.this,"Diagnóstico copiado. Cole na conversa.",Toast.LENGTH_LONG).show();
+            });
+        }
         @JavascriptInterface public String deviceStatus() {
             try {
                 Intent battery=registerReceiver(null,new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));

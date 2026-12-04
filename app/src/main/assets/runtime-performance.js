@@ -3,29 +3,6 @@
 // Only the core canvas observation is changed; CSS sizing and control hitboxes
 // keep the real viewport and devicePixelRatio. DS keeps its original path.
 if (!isDS) {
- // Emscripten copies preMainLoop at initialization, so install this through
- // the runtime factory before the core is instantiated, not after game start.
- let factory;
- Object.defineProperty(window,'EJS_Runtime',{configurable:true,get:()=>factory,set:runtime=>{
-  factory=options=>{
-   const before=options.preMainLoop;
-   options.preMainLoop=()=>{
-    before?.();
-    const core=window.EJS_emulator,state=core?.fireGameRender;if(!state)return;
-    const speed=core.isFastForward?Number(settings.speed):1;
-    if(state.speed!==speed){state.speed=speed;state.index=0;}
-    state.draw=state.index++%speed===0;
-    if(state.draw)state.drawn++;else state.skipped++;
-   };
-   return runtime(options);
-  };
- }});
- const getContext=HTMLCanvasElement.prototype.getContext;
- HTMLCanvasElement.prototype.getContext=function(type,options){
-  if(this===window.EJS_emulator?.canvas&&['webgl','webgl2','experimental-webgl'].includes(type))
-   options={...options,preserveDrawingBuffer:true};
-  return getContext.call(this,type,options);
- };
  const NativeResizeObserver=window.ResizeObserver;
  window.ResizeObserver=class extends NativeResizeObserver {
   constructor(callback){
@@ -40,20 +17,36 @@ if (!isDS) {
  };
 }
 
-window.installGameRenderer=core=>{
- if(isDS||core.fireGameRender)return;
- const gl=core.canvas.getContext('webgl2')||core.canvas.getContext('webgl');
- if(!gl)return;
- const state=core.fireGameRender={draw:true,index:0,speed:1,drawn:0,skipped:0};
- // Texture uploads and all emulated CPU/audio/input work still run every frame.
- // Only presentation commands are omitted between visible fast-forward frames.
- for(const name of ['clear','drawArrays','drawElements','flush','finish','blitFramebuffer']){
-  if(typeof gl[name]!=='function')continue;
-  const call=gl[name].bind(gl);gl[name]=(...args)=>{if(state.draw)return call(...args)};
- }
+// Opt-in instrumentation only. Normal gameplay adds no audio callback work.
+let diagnosticRunning=false;
+window.startPerformanceDiagnostic=()=>{
+ const core=window.EJS_emulator;if(diagnosticRunning||!core?.started)return;
+ diagnosticRunning=true;toggleSettings(false);
+ const banner=document.createElement('aside');banner.id='diagnostic-banner';banner.style.cssText='position:fixed;left:50%;bottom:48px;transform:translateX(-50%);z-index:29;padding:8px 14px;border-radius:10px;background:#10151fee;color:white;font:12px system-ui;pointer-events:none;white-space:nowrap';document.body.append(banner);
+ const began=performance.now(),samples=[];let last=began,frame=core.gameManager.getFrameNum(),touches=0,longTasks=0,longTaskMs=0,observer;
+ const touched=()=>touches++;document.addEventListener('pointerdown',touched,true);
+ try{observer=new PerformanceObserver(list=>{for(const item of list.getEntries()){longTasks++;longTaskMs+=item.duration}});observer.observe({entryTypes:['longtask']})}catch{}
+ const timer=setInterval(()=>{
+  const now=performance.now(),next=core.gameManager.getFrameNum(),dt=now-last;
+  const al=core.Module.AL,context=al?.currentCtx,queues=context?Object.values(context.sources).filter(source=>source.state===4114).map(source=>{
+   const end=Math.max(context.audioCtx.currentTime,...source.audioQueue.map(buffer=>buffer._startTime+buffer._duration));return (end-context.audioCtx.currentTime)*1000;
+  }):[];
+  samples.push({fps:(next-frame)*1000/dt,delay:Math.max(0,dt-250),queuedMs:queues.length?Math.min(...queues):null,audioState:context?.audioCtx.state||'indisponível'});last=now;frame=next;
+  banner.textContent='Diagnóstico · ande e use A · '+Math.max(0,20-Math.floor((now-began)/1000))+' s';
+  if(now-began<20000)return;
+  clearInterval(timer);observer?.disconnect();document.removeEventListener('pointerdown',touched,true);diagnosticRunning=false;
+  const average=key=>samples.reduce((sum,sample)=>sum+sample[key],0)/samples.length;
+  let gl;try{gl=core.canvas.getContext('webgl2')||core.canvas.getContext('webgl')}catch{}
+  const report={fireGame:'4.2-diagnostico',device:JSON.parse(Android.diagnosticDevice()),system:isDS?'DS':'GBA',speed:settings.speed,durationMs:Math.round(now-began),touches,
+   fpsAverage:+average('fps').toFixed(1),fpsMinimum:+Math.min(...samples.map(sample=>sample.fps)).toFixed(1),maxEventDelayMs:Math.round(Math.max(...samples.map(sample=>sample.delay))),longTasks,longTaskMs:Math.round(longTaskMs),
+   audioState:context?.audioCtx.state,audioSampleRate:context?.audioCtx.sampleRate,audioBaseLatency:context?.audioCtx.baseLatency,emptyAudioQueueSamples:samples.filter(sample=>sample.queuedMs!==null&&sample.queuedMs<1).length,
+   samples: samples.map(sample=>({fps:+sample.fps.toFixed(1),delay:Math.round(sample.delay),queuedMs:sample.queuedMs===null?null:Math.round(sample.queuedMs)})),
+   canvas:[core.canvas.width,core.canvas.height],viewport:[innerWidth,innerHeight,devicePixelRatio],renderer:gl?gl.getParameter(gl.RENDERER):'indisponível',filter:core.canvas.style.filter,fit:settings.fit,saveInterval:settings.interval,duplicateAutosave:!!core.saveSaveInterval};
+  window.lastPerformanceReport=JSON.stringify(report);Android.copyDiagnostic(window.lastPerformanceReport);banner.textContent='Diagnóstico copiado. Cole na conversa.';setTimeout(()=>banner.remove(),7000);
+ },250);
+ window.addEventListener('pagehide',()=>{clearInterval(timer);observer?.disconnect();document.removeEventListener('pointerdown',touched,true);banner.remove();diagnosticRunning=false},{once:true});
 };
 
-// Opt-in instrumentation only. Normal gameplay adds no audio callback work.
 if(localStorage.getItem('fire-game-audio-probe')==='1'){
  window.audioProbe={sources:0,sounding:0,gaps:0,maxGapMs:0,lastEnd:0};
  const NativeAudioContext=window.AudioContext;

@@ -7,7 +7,7 @@ android {
         minSdk 24
         targetSdk 35
         versionCode = (project.findProperty('fireVersionCode') ?: '25').toInteger()
-        versionName '4.2'
+        versionName '4.2-diagnostico'
         testInstrumentationRunner 'com.fabricio.gbaoffline.OfflineSmokeRunner'
     }
     buildTypes {

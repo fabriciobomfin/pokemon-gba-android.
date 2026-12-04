@@ -218,6 +218,7 @@ if(isDS){
  lid.id='ds-lid';dsActions.push(lid);
 }
 const advancedGroup=addCategory('Avançado','sliders',['pref-interval','pref-clock','pref-timer'],[...dsActions,library,restart],'advanced');
+const diagnose=action('Registrar diagnóstico (20 segundos)',()=>window.startPerformanceDiagnostic());diagnose.id='performance-diagnostic';advancedGroup.append(diagnose);
 activateGameSettings('video');
 if(!isDS){
  const row=el('pref-fit').closest('.setting'),cards=make('div');cards.className='fit-options';
@@ -429,7 +430,7 @@ el('sharp-image').addEventListener('change',apply);el('control-size').addEventLi
 new ResizeObserver(place).observe(deck);new ResizeObserver(()=>{updateCanvasCrop();applyDSDisplay()}).observe(el('game'));apply();
 function hideEmulatorMenu(){const menu=emulator()?.elements?.menuToggle;if(menu)menu.remove();}
 new MutationObserver(hideEmulatorMenu).observe(el('game'),{childList:true,subtree:true});hideEmulatorMenu();
-window.EJS_onGameStart=()=>{const core=emulator();window.installGameRenderer(core);core.changeSettingOption('save-save-interval','0');if(core.Module.AL)core.Module.AL.QUEUE_LOOKAHEAD=.18;hideEmulatorMenu();refreshCheckpoint();updateMeta(rom.id,{last:Date.now(),sessions:(gameMeta(rom.id).sessions||0)+1});apply();say('Jogando offline');if(backdrop)setTimeout(paintBackdrop,1500);
+window.EJS_onGameStart=()=>{const core=emulator();core.changeSettingOption('save-save-interval','0');if(core.Module.AL)core.Module.AL.QUEUE_LOOKAHEAD=.18;hideEmulatorMenu();refreshCheckpoint();updateMeta(rom.id,{last:Date.now(),sessions:(gameMeta(rom.id).sessions||0)+1});apply();say('Jogando offline');if(backdrop)setTimeout(paintBackdrop,1500);
  try{const pending=JSON.parse(sessionStorage.getItem('fire-game-restore')||'null');if(pending?.id===rom.id&&Number.isSafeInteger(pending.time)){sessionStorage.removeItem('fire-game-restore');setTimeout(()=>useCheckpoint(false,[rom.id,pending.time]),350)}}catch{sessionStorage.removeItem('fire-game-restore')}
  setInterval(()=>{
  const e=emulator();if(document.hidden||!e?.started||e.paused)return;activeSeconds++;if(activeSeconds%15===0)updateMeta(rom.id,{seconds:(gameMeta(rom.id).seconds||0)+15});if(activeSeconds%Number(settings.interval)===0)saveGame(false);
