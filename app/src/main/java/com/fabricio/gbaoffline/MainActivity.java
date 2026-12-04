@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
         fullBackup = new FullBackup(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         web = new WebView(this);
+        web.setSoundEffectsEnabled(false);
         android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
         frame.setBackgroundColor(android.graphics.Color.rgb(7,12,22));
         frame.addView(web);

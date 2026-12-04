@@ -48,8 +48,22 @@ public class OfflineSmokeRunner extends Instrumentation {
     }
     private void require(boolean valid, String message) { if (!valid) throw new AssertionError(message); }
     private double measuredFps(MainActivity app, long durationMs) throws Exception {
+        String coordinates=js(app,"JSON.stringify(['A','D'].map(id=>{const r=buttons[id].getBoundingClientRect();return [(r.left+r.width*(id==='D'?.8:.5))*devicePixelRatio,(r.top+r.height*.5)*devicePixelRatio]}))");
+        org.json.JSONArray points=new org.json.JSONArray(new org.json.JSONArray("["+coordinates+"]").getString(0));
+        int[] origin=new int[2];runOnMainSync(()->app.web.getLocationOnScreen(origin));
         long first=Long.parseLong(js(app,"EJS_emulator.gameManager.getFrameNum()")),start=System.nanoTime();
-        Thread.sleep(durationMs);
+        int index=0;
+        while((System.nanoTime()-start)/1_000_000<durationMs){
+            org.json.JSONArray point=points.getJSONArray(index++%2);
+            float x=(float)point.getDouble(0)+origin[0],y=(float)point.getDouble(1)+origin[1];
+            long down=android.os.SystemClock.uptimeMillis();
+            android.view.MotionEvent press=android.view.MotionEvent.obtain(down,down,0,x,y,0);
+            press.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);getUiAutomation().injectInputEvent(press,true);press.recycle();
+            Thread.sleep(60);
+            android.view.MotionEvent release=android.view.MotionEvent.obtain(down,android.os.SystemClock.uptimeMillis(),1,x,y,0);
+            release.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);getUiAutomation().injectInputEvent(release,true);release.recycle();
+            Thread.sleep(90);
+        }
         long last=Long.parseLong(js(app,"EJS_emulator.gameManager.getFrameNum()"));
         return (last-first)*1_000_000_000.0/(System.nanoTime()-start);
     }
@@ -294,11 +308,18 @@ public class OfflineSmokeRunner extends Instrumentation {
             js(app,"openPage('home');window.scrollTo(0,0)");Thread.sleep(500);capture("studio-empty.png");
             // ARM homebrew draws red on a new cartridge and green when SRAM[0] is 0x5a.
             // Holding A writes that byte through the GBA memory bus.
+            js(app,"localStorage.setItem('fire-game-audio-probe','1')");
             byte[] rom = new byte[512];
             ByteBuffer words=ByteBuffer.wrap(rom).order(ByteOrder.LITTLE_ENDIAN);
             words.putInt(0, 0xea00002e); // branch to 0xc0
             rom[0xb2]=(byte)0x96;
-            int[] program={0xe3a00301,0xe3a01b01,0xe2811003,0xe1c010b0,
+            // Continuous channel-2 square tone while the ROM handles button input.
+            int[] program={0xe3a07301,0xe3a08080,0xe1c788b4,
+                0xe3a08c11,0xe2888077,0xe1c788b0,
+                0xe3a08002,0xe1c788b2,
+                0xe3a08cf0,0xe2888080,0xe1c786b8,
+                0xe3a08c87,0xe28880c0,0xe1c786bc,
+                0xe3a00301,0xe3a01b01,0xe2811003,0xe1c010b0,
                 0xe3a0540e,0xe5d56000,0xe356005a,0xe3a0101f,0x03a01e3e,
                 0xe3a00406,0xe3a02c96,0xe0c010b2,0xe2522001,0x1afffffc,
                 0xe3a03301,0xe2833e13,0xe1d340b0,0xe3140001,0x1afffffc,
@@ -354,6 +375,8 @@ public class OfflineSmokeRunner extends Instrumentation {
             js(app,"speedBtn.click()");waitJs(app,"settings.speed==='1' && appliedSpeed===1 && !EJS_emulator.isFastForward");
             js(app,"speedBtn.click();speedBtn.click()");waitJs(app,"settings.speed==='3' && appliedSpeed===3 && EJS_emulator.isFastForward");
             js(app,"settings.speed='1';updateSpeed(true)");waitJs(app,"appliedSpeed===1 && !EJS_emulator.isFastForward");Thread.sleep(350);
+            require("true".equals(js(app,"EJS_emulator.canvas.width===480 && EJS_emulator.canvas.height===320 && !EJS_emulator.saveSaveInterval && getComputedStyle(EJS_emulator.canvas).filter==='none'")),"GBA render size, redundant autosave or identity filter regression");
+            waitJs(app,"window.audioProbe?.sounding>5");
             double normalFps=measuredFps(app,3000);
             js(app,"settings.speed='2';updateSpeed(true)");waitJs(app,"appliedSpeed===2 && EJS_emulator.isFastForward");Thread.sleep(350);
             double doubleFps=measuredFps(app,4000);
@@ -363,6 +386,8 @@ public class OfflineSmokeRunner extends Instrumentation {
             double fourFps=measuredFps(app,2500);
             js(app,"settings.speed='5';updateSpeed(true)");waitJs(app,"appliedSpeed===5 && EJS_emulator.isFastForward");Thread.sleep(350);
             double fiveFps=measuredFps(app,2500);
+            android.util.Log.i("FireGameAudioProbe",js(app,"JSON.stringify(audioProbe)"));
+            require("true".equals(js(app,"audioProbe.sources>30 && audioProbe.sounding>20")),"Core produced no continuous test tone");
             android.util.Log.i("FireGameSpeedMeasure",String.format(java.util.Locale.US,"1x=%.1f 2x=%.1f 3x=%.1f 4x=%.1f 5x=%.1f",normalFps,doubleFps,tripleFps,fourFps,fiveFps));
             require(normalFps>=15,"Game is too slow at 1x on SwiftShader: "+normalFps+" FPS");
             require(doubleFps>normalFps*1.12,"2x did not accelerate emulated frames: 1x="+normalFps+" 2x="+doubleFps);

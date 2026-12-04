@@ -89,3 +89,11 @@ Não adicione jogos, BIOS nem saves pessoais ao git. Eles estão ignorados, e o 
 - Durante o jogo, o menu usa as abas **Imagem**, **Áudio**, **Controles** e **Avançado**. O enquadramento do GBA preserva a imagem 3:2, ocupa a tela com laterais nas cores do jogo e mantém a opção **Pixels exatos**.
 - O fundo lateral deixou de capturar vídeo continuamente a 12 FPS. Agora amostra uma miniatura a cada 1,8 segundo. A sincronização vertical do núcleo é desligada. O teste de instrumentação mede frames efetivos de 1× a 5×; o máximo real depende do aparelho e do jogo.
 - O ícone novo representa uma chama em forma de raio. Temas anteriores escolhidos pelo usuário são preservados. O pacote de produção e a chave de assinatura continuam os mesmos, com `versionCode` 24; a instalação por cima das versões estáveis mantém ROMs e saves.
+
+### Fire Game 4.2 — áudio e custo de renderização
+
+- O canvas WebGL do GBA usa 480×320, com ampliação CSS pixelada e proporção 3:2; o DS mantém a resolução anterior. A resolução física do celular não aumenta o detalhe da ROM.
+- O fundo amostra as cores uma única vez após iniciar, evitando cópias GPU→CPU durante a partida. Brilho e saturação padrão não criam um filtro de tela inteira.
+- Um único agendador grava o cartucho a cada 5 segundos por padrão e ao sair/pausar. A rotina duplicada do EmulatorJS foi desativada. Perfis antigos migram para pelo menos 5 segundos; os arquivos e backups mantêm o formato.
+- O buffer de áudio do núcleo passa de 64 para 128 ms. Isso oferece mais margem para pequenas variações de processamento, com possível acréscimo de até 64 ms na resposta sonora. A velocidade continua aplicada ao núcleo inteiro.
+- A regressão Android gera um tom contínuo original na ROM de teste e injeta toques reais em A e no direcional durante as medições de 1× a 5×. A instrumentação de áudio é optativa e não roda durante partidas normais.

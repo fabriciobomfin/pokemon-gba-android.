@@ -6,8 +6,8 @@ android {
         applicationId 'com.fabricio.firegame.stable'
         minSdk 24
         targetSdk 35
-        versionCode = (project.findProperty('fireVersionCode') ?: '24').toInteger()
-        versionName '4.1'
+        versionCode = (project.findProperty('fireVersionCode') ?: '25').toInteger()
+        versionName '4.2'
         testInstrumentationRunner 'com.fabricio.gbaoffline.OfflineSmokeRunner'
     }
     buildTypes {

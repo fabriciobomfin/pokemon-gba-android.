@@ -1,6 +1,6 @@
 const deck=el('console'),panel=el('settings-panel'),profileKey='pocket:'+rom.id;
 deck.setAttribute('aria-label',isDS?'Controle Nintendo DS':'Controle GBA');
-const defaults={skin:'cross',accent:'tema',focus:true,theme:'brasa',orientation:'horizontal',preset:'classic',volume:75,filter:'original',brightness:100,saturation:100,fit:isDS?'contain':'ambient',speed:'1',interval:1,positions:{},sizes:{},screen:'full',haptic:true};
+const defaults={skin:'cross',accent:'tema',focus:true,theme:'brasa',orientation:'horizontal',preset:'classic',volume:75,filter:'original',brightness:100,saturation:100,fit:isDS?'contain':'ambient',speed:'1',interval:5,positions:{},sizes:{},screen:'full',haptic:true};
 let settings=Object.assign({},defaults,read(profileKey,{})),editing=false,activeSeconds=0;
 const oldScreen=settings.screen,oldFit=settings.fit;
 // Profiles written by older versions may contain an invalid speed.
@@ -9,7 +9,7 @@ if(!Number.isInteger(Number(settings.speed))||Number(settings.speed)<1||Number(s
 if(settings.screen!=='full'){settings.screen='full';settings.focus=true;}
 if(isDS)settings.fit='contain';
 else if(settings.fit!=='integer')settings.fit='ambient';
-if(settings.batterySaveVersion!==1){settings.interval=1;settings.batterySaveVersion=1;}
+if(settings.batterySaveVersion!==2){settings.interval=Math.max(5,Number(settings.interval)||5);settings.batterySaveVersion=2;}
 settings.positions=settings.positions||{};settings.sizes=settings.sizes||{};
 settings.theme=read('fire-game-theme',settings.theme);delete settings.accent;
 if(settings.screen!==oldScreen||settings.fit!==oldFit)persist();
@@ -375,7 +375,7 @@ for(const id of ids){const b=make('button',id==='D'?'':id==='Mic'?'Mic':id);b.cl
 if(!isDS){const frameNote=make('p','O GBA tem imagem 3:2. Para não cortar nem deformar o jogo em celulares largos, as laterais acompanham as cores da imagem. Pixels exatos mantém a escala inteira.');frameNote.id='frame-note';el('pref-fit').closest('.setting').append(frameNote);}
 const backdrop=!isDS?make('canvas'):null;
 if(backdrop){backdrop.id='game-backdrop';backdrop.width=24;backdrop.height=16;backdrop.setAttribute('aria-hidden','true');}
-let backdropFrame=-1,backdropTimer;
+let backdropFrame=-1;
 function paintBackdrop(){
  if(!backdrop||document.hidden||settings.fit!=='ambient')return;
  const e=emulator(),source=e?.canvas;
@@ -383,17 +383,15 @@ function paintBackdrop(){
  try{
   if(!backdrop.isConnected)el('game').append(backdrop);
   const frame=e.gameManager.getFrameNum();
-  if(frame===backdropFrame)return;
+  if(backdropFrame>=0)return;
   backdropFrame=frame;
   const aspect=Number(e.gameManager.getVideoDimensions('aspect'))||1.5;
   const width=Math.min(source.width,source.height*aspect);
   backdrop.getContext('2d',{alpha:false}).drawImage(source,(source.width-width)/2,0,width,source.height,0,0,backdrop.width,backdrop.height);
  }catch(error){console.warn('Fundo dinâmico indisponível',error)}
 }
-// captureStream encoded another full-rate copy of the game and could reduce
-// gameplay to ~12 FPS on phones. A tiny still frame updated every 1.8 seconds
-// keeps the side colors without a second full-rate video pipeline.
-if(backdrop){backdropTimer=setInterval(paintBackdrop,1800);window.addEventListener('pageshow',paintBackdrop);}
+// Read the GPU only once at startup; periodic readbacks stall video and audio.
+if(backdrop)window.addEventListener('pageshow',paintBackdrop);
 let observedCanvas;
 function updateCanvasCrop(){
  const e=emulator(),canvas=e?.canvas;if(!canvas)return;
@@ -413,7 +411,7 @@ function updateCanvasCrop(){
 function apply(){
  applyTheme(settings.theme);write('fire-game-theme',settings.theme);document.body.dataset.screen='full';
  for(const key of ['focus','contrast','bigtext'])document.body.classList.toggle(key,!!settings[key]);document.body.classList.toggle('scan',['lcd','crt'].includes(settings.filter));
- const canvas=emulator()?.canvas;if(canvas){canvas.style.setProperty('object-fit',!isDS?'cover':'contain','important');canvas.style.setProperty('image-rendering',!isDS||el('sharp-image').checked?'pixelated':'auto','important');canvas.style.filter='brightness('+settings.brightness+'%) saturate('+settings.saturation+'%) '+({mono:'grayscale(1)',warm:'sepia(.35)',lcd:'contrast(.9)',crt:'contrast(1.18)'}[settings.filter]||'')}
+ const canvas=emulator()?.canvas;if(canvas){canvas.style.setProperty('object-fit',!isDS?'cover':'contain','important');canvas.style.setProperty('image-rendering',!isDS||el('sharp-image').checked?'pixelated':'auto','important');canvas.style.filter=settings.brightness===100&&settings.saturation===100&&['original','lcd'].includes(settings.filter)?'none':'brightness('+settings.brightness+'%) saturate('+settings.saturation+'%) '+({mono:'grayscale(1)',warm:'sepia(.35)',lcd:'contrast(.9)',crt:'contrast(1.18)'}[settings.filter]||'')}
  Android.orientation(settings.orientation==='vertical'?1:settings.orientation==='horizontal'?2:0);Android.immersive(!!settings.focus);
  const e=emulator();
  applyDSDisplay();
@@ -426,10 +424,10 @@ el('sharp-image').addEventListener('change',apply);el('control-size').addEventLi
 new ResizeObserver(place).observe(deck);new ResizeObserver(()=>{updateCanvasCrop();applyDSDisplay()}).observe(el('game'));apply();
 function hideEmulatorMenu(){const menu=emulator()?.elements?.menuToggle;if(menu)menu.remove();}
 new MutationObserver(hideEmulatorMenu).observe(el('game'),{childList:true,subtree:true});hideEmulatorMenu();
-window.EJS_onGameStart=()=>{hideEmulatorMenu();refreshCheckpoint();updateMeta(rom.id,{last:Date.now(),sessions:(gameMeta(rom.id).sessions||0)+1});apply();say('Jogando offline');
+window.EJS_onGameStart=()=>{hideEmulatorMenu();refreshCheckpoint();updateMeta(rom.id,{last:Date.now(),sessions:(gameMeta(rom.id).sessions||0)+1});apply();say('Jogando offline');if(backdrop)setTimeout(paintBackdrop,1500);
  try{const pending=JSON.parse(sessionStorage.getItem('fire-game-restore')||'null');if(pending?.id===rom.id&&Number.isSafeInteger(pending.time)){sessionStorage.removeItem('fire-game-restore');setTimeout(()=>useCheckpoint(false,[rom.id,pending.time]),350)}}catch{sessionStorage.removeItem('fire-game-restore')}
  setInterval(()=>{
- const e=emulator();if(document.hidden||!e?.started||e.paused)return;activeSeconds++;updateMeta(rom.id,{seconds:(gameMeta(rom.id).seconds||0)+1});if(activeSeconds%Number(settings.interval)===0)saveGame(false);
+ const e=emulator();if(document.hidden||!e?.started||e.paused)return;activeSeconds++;if(activeSeconds%15===0)updateMeta(rom.id,{seconds:(gameMeta(rom.id).seconds||0)+15});if(activeSeconds%Number(settings.interval)===0)saveGame(false);
  clock.textContent=[settings.clock?new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'',settings.timer?Math.floor(activeSeconds/60)+'m '+activeSeconds%60+'s':''].filter(Boolean).join(' · ')
  },1000)};
 
