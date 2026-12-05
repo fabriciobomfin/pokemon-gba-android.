@@ -401,7 +401,7 @@ function paintBackdrop(){
  }catch(error){console.warn('Fundo dinâmico indisponível',error)}
 }
 // Read the GPU only once at startup; periodic readbacks stall video and audio.
-function requestGameBackdrop(){if(backdrop&&backdropFrame<0)window.captureNextGameFrame=paintBackdrop;}
+function requestGameBackdrop(){if(backdrop&&backdropFrame<0&&emulator()?.started)window.captureNextGameFrame=paintBackdrop;}
 if(backdrop)window.addEventListener('pageshow',requestGameBackdrop);
 let observedCanvas;
 function updateCanvasCrop(){
