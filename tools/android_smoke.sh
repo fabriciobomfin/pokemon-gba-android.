@@ -13,7 +13,7 @@ adb shell am instrument -w -r -e phase diagnostic-ui com.fabricio.firegame.stabl
 if ! grep -Fq 'OK (1 test)' app/build/reports/device/diagnostic-ui.txt; then test_result=1; fi
 adb shell am force-stop com.fabricio.firegame.stable.testbuild
 adb shell pm clear com.fabricio.firegame.stable.testbuild
-adb shell am instrument -w -r com.fabricio.firegame.stable.testbuild.test/com.fabricio.gbaoffline.OfflineSmokeRunner | tee app/build/reports/device/instrumentation.txt
+adb shell am instrument -w -r -e phase functional com.fabricio.firegame.stable.testbuild.test/com.fabricio.gbaoffline.OfflineSmokeRunner | tee app/build/reports/device/instrumentation.txt
 if ! grep -Fq 'OK (1 test)' app/build/reports/device/instrumentation.txt; then test_result=1; fi
 adb exec-out run-as com.fabricio.firegame.stable.testbuild cat cache/smoke.png > app/build/reports/device/framebuffer.png || true
 adb exec-out run-as com.fabricio.firegame.stable.testbuild cat cache/controls-wide.png > app/build/reports/device/controls-wide.png || true
@@ -45,6 +45,15 @@ if [ "$test_result" -eq 0 ]; then
   adb install -r app/build/upgrade/app-upgrade.apk || exit 1
   adb shell am instrument -w -r -e phase upgrade-check com.fabricio.firegame.stable.testbuild.test/com.fabricio.gbaoffline.OfflineSmokeRunner | tee app/build/reports/device/upgrade-check.txt
   grep -Fq 'OK (1 test)' app/build/reports/device/upgrade-check.txt || exit 1
+fi
+# Keep the same performance gate, after the functional/save/upgrade checks so
+# host GPU contention cannot hide independent correctness regressions.
+if [ "$test_result" -eq 0 ]; then
+  adb shell am force-stop com.fabricio.firegame.stable.testbuild
+  adb shell pm clear com.fabricio.firegame.stable.testbuild
+  adb shell am instrument -w -r com.fabricio.firegame.stable.testbuild.test/com.fabricio.gbaoffline.OfflineSmokeRunner | tee app/build/reports/device/performance.txt
+  if ! grep -Fq 'OK (1 test)' app/build/reports/device/performance.txt; then test_result=1; fi
+  adb logcat -d > app/build/reports/device/performance-logcat.txt || true
 fi
 exit "$test_result"
 
