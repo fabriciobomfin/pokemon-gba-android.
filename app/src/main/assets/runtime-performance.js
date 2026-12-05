@@ -41,6 +41,17 @@ if (!isDS) {
    }
   };
   gl.useProgram=program=>{use(program);state.update(program)};
+  // A canvas with preserveDrawingBuffer=false can be empty between frames.
+  // Sample the side colors once, immediately after a draw to the screen.
+  for(const name of ['drawArrays','drawElements','blitFramebuffer']){
+   if(typeof gl[name]!=='function')continue;
+   const draw=gl[name].bind(gl);
+   gl[name]=(...args)=>{
+    const result=draw(...args),capture=window.captureNextGameFrame;
+    if(capture&&gl.getParameter(gl.FRAMEBUFFER_BINDING)===null){window.captureNextGameFrame=null;capture();}
+    return result;
+   };
+  }
   return gl;
  };
  const NativeResizeObserver=window.ResizeObserver;

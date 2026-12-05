@@ -401,7 +401,8 @@ function paintBackdrop(){
  }catch(error){console.warn('Fundo dinâmico indisponível',error)}
 }
 // Read the GPU only once at startup; periodic readbacks stall video and audio.
-if(backdrop)window.addEventListener('pageshow',paintBackdrop);
+function requestGameBackdrop(){if(backdrop&&backdropFrame<0)window.captureNextGameFrame=paintBackdrop;}
+if(backdrop)window.addEventListener('pageshow',requestGameBackdrop);
 let observedCanvas;
 function updateCanvasCrop(){
  const e=emulator(),canvas=e?.canvas;if(!canvas)return;
@@ -430,6 +431,7 @@ function apply(){
  applyDSDisplay();
  if(e?.started){e.volume=settings.mute?0:settings.volume/100;e.setVolume(e.volume)}
  updateSpeed()
+ if(e?.started&&settings.fit==='ambient'&&activeSeconds>1)requestGameBackdrop();
  updateCanvasCrop();place()
 }
 landscape.addEventListener('change',apply);
@@ -437,7 +439,7 @@ el('sharp-image').addEventListener('change',apply);el('control-size').addEventLi
 new ResizeObserver(place).observe(deck);new ResizeObserver(()=>{updateCanvasCrop();applyDSDisplay()}).observe(el('game'));apply();
 function hideEmulatorMenu(){const menu=emulator()?.elements?.menuToggle;if(menu)menu.remove();}
 new MutationObserver(hideEmulatorMenu).observe(el('game'),{childList:true,subtree:true});hideEmulatorMenu();
-window.EJS_onGameStart=()=>{const core=emulator();window.recordStartupPerformance(core);core.changeSettingOption('save-save-interval','0');if(core.Module.AL)core.Module.AL.QUEUE_LOOKAHEAD=.18;hideEmulatorMenu();refreshCheckpoint();updateMeta(rom.id,{last:Date.now(),sessions:(gameMeta(rom.id).sessions||0)+1});apply();say('Jogando offline');if(backdrop)setTimeout(paintBackdrop,1500);
+window.EJS_onGameStart=()=>{const core=emulator();window.recordStartupPerformance(core);core.changeSettingOption('save-save-interval','0');if(core.Module.AL)core.Module.AL.QUEUE_LOOKAHEAD=.18;hideEmulatorMenu();refreshCheckpoint();updateMeta(rom.id,{last:Date.now(),sessions:(gameMeta(rom.id).sessions||0)+1});apply();say('Jogando offline');if(backdrop)setTimeout(requestGameBackdrop,1500);
  try{const pending=JSON.parse(sessionStorage.getItem('fire-game-restore')||'null');if(pending?.id===rom.id&&Number.isSafeInteger(pending.time)){sessionStorage.removeItem('fire-game-restore');setTimeout(()=>useCheckpoint(false,[rom.id,pending.time]),350)}}catch{sessionStorage.removeItem('fire-game-restore')}
  setInterval(()=>{
  const e=emulator();if(document.hidden||!e?.started||e.paused)return;activeSeconds++;if(activeSeconds%15===0)updateMeta(rom.id,{seconds:(gameMeta(rom.id).seconds||0)+15});if(activeSeconds%Number(settings.interval)===0)saveGame(false);
