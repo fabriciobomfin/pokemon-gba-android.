@@ -101,3 +101,10 @@ Não adicione jogos, BIOS nem saves pessoais ao git. Eles estão ignorados, e o 
 - O teste Android usa 720p com renderização SwiftShader por software; isso não representa uma medição no aparelho físico do usuário.
 
 - A versão 4.2-diagnostico inclui um registro optativo de 20 segundos em Avançado, que copia o relatório local para a área de transferência. Não envia dados automaticamente nem inclui ROM, imagem ou save. A resolução completa do problema de áudio/desempenho ainda não foi confirmada.
+
+### Fire Game 4.3 — imagem e abertura
+
+- Brilho e saturação no filtro Original do GBA usam o shader de apresentação, preservando os ajustes do usuário sem um filtro CSS adicional sobre toda a tela. Se um shader não for reconhecido ou não compilar, o aplicativo mantém o caminho CSS anterior. DS e os demais filtros mantêm o comportamento anterior.
+- A velocidade normal acompanha a cadência de apresentação do navegador; o avanço rápido usa o agendamento sem vsync.
+- O diagnóstico inclui os primeiros oito segundos da partida, separados do registro manual.
+- A música ainda acompanha o relógio do núcleo: não foi implementada reprodução independente com ritmo e tom originais durante o avanço rápido.

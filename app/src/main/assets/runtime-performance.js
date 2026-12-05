@@ -3,6 +3,46 @@
 // Only the core canvas observation is changed; CSS sizing and control hitboxes
 // keep the real viewport and devicePixelRatio. DS keeps its original path.
 if (!isDS) {
+ const nativeContext=HTMLCanvasElement.prototype.getContext;
+ HTMLCanvasElement.prototype.getContext=function(kind,options){
+  const gl=nativeContext.call(this,kind,options);
+  if(this!==window.EJS_emulator?.canvas||!gl||!['webgl','webgl2','experimental-webgl'].includes(kind)||this.fireGameColor)return gl;
+  const state=this.fireGameColor={gl,programs:new Map(),enabled:false,brightness:1,saturation:1,errors:[]};
+  state.update=program=>{
+   const uniform=state.programs.get(program);if(!uniform)return;
+   const brightness=state.enabled?state.brightness:1,saturation=state.enabled?state.saturation:1;
+   if(uniform.brightness===brightness&&uniform.saturation===saturation)return;
+   gl.uniform2f(uniform.location,brightness,saturation);uniform.brightness=brightness;uniform.saturation=saturation;
+  };
+  const originals=new WeakMap(),adjusted=new WeakSet();
+  const shaderSource=gl.shaderSource.bind(gl),compile=gl.compileShader.bind(gl),link=gl.linkProgram.bind(gl),use=gl.useProgram.bind(gl);
+  gl.shaderSource=(shader,source)=>{
+   const sample=/(gl_FragColor|FragColor)\s*=\s*vec4\s*\(\s*(texture(?:2D)?\s*\(\s*Texture\s*,\s*tex_coord\s*\))\.rgb\s*,\s*1\.0\s*\)/;
+   const match=source.match(sample),mains=match?[...source.slice(0,match.index).matchAll(/void\s+main\s*\(/g)]:[];
+   if(gl.getShaderParameter(shader,gl.SHADER_TYPE)===gl.FRAGMENT_SHADER&&mains.length){
+    originals.set(shader,source);adjusted.add(shader);
+    const position=mains[mains.length-1].index;
+    source=(source.slice(0,position)+'uniform vec2 fireGameColor;\nvec3 fireGameAdjust(vec3 c){c*=fireGameColor.x;float l=dot(c,vec3(0.213,0.715,0.072));return mix(vec3(l),c,fireGameColor.y);}\n'+source.slice(position))
+     .replace(sample,'$1 = vec4(fireGameAdjust($2.rgb),1.0)');
+   }
+   shaderSource(shader,source);
+  };
+  gl.compileShader=shader=>{
+   compile(shader);
+   if(adjusted.has(shader)&&!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){
+    state.errors.push(gl.getShaderInfoLog(shader));shaderSource(shader,originals.get(shader));compile(shader);adjusted.delete(shader);
+   }
+  };
+  gl.linkProgram=program=>{
+   link(program);
+   if(gl.getProgramParameter(program,gl.LINK_STATUS)&&gl.getAttachedShaders(program).some(shader=>adjusted.has(shader))){
+    const location=gl.getUniformLocation(program,'fireGameColor');if(location!==null)state.programs.set(program,{location});
+    queueMicrotask(()=>window.refreshCanvasImage?.());
+   }
+  };
+  gl.useProgram=program=>{use(program);state.update(program)};
+  return gl;
+ };
  const NativeResizeObserver=window.ResizeObserver;
  window.ResizeObserver=class extends NativeResizeObserver {
   constructor(callback){
@@ -17,8 +57,26 @@ if (!isDS) {
  };
 }
 
+window.applyGameColor=(canvas,preferences)=>{
+ const state=canvas.fireGameColor;if(!state)return false;
+ state.enabled=state.programs.size>0&&preferences.filter==='original';
+ state.brightness=Number(preferences.brightness)/100;state.saturation=Number(preferences.saturation)/100;
+ state.update(state.gl.getParameter(state.gl.CURRENT_PROGRAM));
+ return state.enabled;
+};
+
 // Opt-in instrumentation only. Normal gameplay adds no audio callback work.
 let diagnosticRunning=false;
+window.recordStartupPerformance=core=>{
+ const began=performance.now(),first=core.gameManager.getFrameNum();let last=began,frame=first;
+ const report=window.startupPerformance={startedAtMs:Math.round(began),samples:[]};
+ const timer=setInterval(()=>{
+  const now=performance.now(),next=core.gameManager.getFrameNum();
+  report.samples.push({atMs:Math.round(now-began),fps:+((next-frame)*1000/(now-last)).toFixed(1),delayMs:Math.round(Math.max(0,now-last-250)),speed:settings.speed});last=now;frame=next;
+  if(now-began>=8000||document.hidden){clearInterval(timer);report.fpsAverage=+((next-first)*1000/(now-began)).toFixed(1);report.hidden=document.hidden;}
+ },250);
+ window.addEventListener('pagehide',()=>clearInterval(timer),{once:true});
+};
 window.startPerformanceDiagnostic=()=>{
  const core=window.EJS_emulator;if(diagnosticRunning||!core?.started)return;
  diagnosticRunning=true;toggleSettings(false);
@@ -37,11 +95,11 @@ window.startPerformanceDiagnostic=()=>{
   clearInterval(timer);observer?.disconnect();document.removeEventListener('pointerdown',touched,true);diagnosticRunning=false;
   const average=key=>samples.reduce((sum,sample)=>sum+sample[key],0)/samples.length;
   let gl,gpu;try{gl=core.canvas.getContext('webgl2')||core.canvas.getContext('webgl');gpu=gl?.getExtension('WEBGL_debug_renderer_info')}catch{}
-  const report={fireGame:'4.2-diagnostico',device:JSON.parse(Android.diagnosticDevice()),system:isDS?'DS':'GBA',speed:settings.speed,durationMs:Math.round(now-began),touches,
+  const report={fireGame:'4.3',device:JSON.parse(Android.diagnosticDevice()),system:isDS?'DS':'GBA',speed:settings.speed,durationMs:Math.round(now-began),touches,startup:window.startupPerformance,
    fpsAverage:+average('fps').toFixed(1),fpsMinimum:+Math.min(...samples.map(sample=>sample.fps)).toFixed(1),maxEventDelayMs:Math.round(Math.max(...samples.map(sample=>sample.delay))),longTasks,longTaskMs:Math.round(longTaskMs),
    audioState:context?.audioCtx.state,audioSampleRate:context?.audioCtx.sampleRate,audioBaseLatency:context?.audioCtx.baseLatency,emptyAudioQueueSamples:samples.filter(sample=>sample.queuedMs!==null&&sample.queuedMs<1).length,
    samples: samples.map(sample=>({fps:+sample.fps.toFixed(1),delay:Math.round(sample.delay),queuedMs:sample.queuedMs===null?null:Math.round(sample.queuedMs)})),
-   canvas:[core.canvas.width,core.canvas.height],viewport:[innerWidth,innerHeight,devicePixelRatio],renderer:gl?gl.getParameter(gpu?gpu.UNMASKED_RENDERER_WEBGL:gl.RENDERER):'indisponível',filter:core.canvas.style.filter,fit:settings.fit,saveInterval:settings.interval,duplicateAutosave:!!core.saveSaveInterval};
+   colorPipeline:core.canvas.fireGameColor?.programs.size?'shader':'css',colorErrors:core.canvas.fireGameColor?.errors||[],canvas:[core.canvas.width,core.canvas.height],viewport:[innerWidth,innerHeight,devicePixelRatio],renderer:gl?gl.getParameter(gpu?gpu.UNMASKED_RENDERER_WEBGL:gl.RENDERER):'indisponível',filter:core.canvas.style.filter,fit:settings.fit,saveInterval:settings.interval,duplicateAutosave:!!core.saveSaveInterval};
   window.lastPerformanceReport=JSON.stringify(report);Android.copyDiagnostic(window.lastPerformanceReport);banner.textContent='Diagnóstico copiado. Cole na conversa.';setTimeout(()=>banner.remove(),7000);
  },250);
  window.addEventListener('pagehide',()=>{clearInterval(timer);observer?.disconnect();document.removeEventListener('pointerdown',touched,true);banner.remove();diagnosticRunning=false},{once:true});

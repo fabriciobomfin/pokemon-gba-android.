@@ -22,6 +22,8 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
           log-accepted-android-sdk-licenses: false
+      - name: Verify game color pipeline
+        run: node tools/test_game_color.cjs
       - name: Prepare complete offline emulator (pinned and checksummed)
         run: python3 tools/prepare_emulator.py
       - uses: gradle/actions/setup-gradle@v4

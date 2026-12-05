@@ -288,7 +288,7 @@ async function syncSpeed(e,speed,generation){
  e.isFastForward=false;
  if(!await waitForCoreFrame(e,generation))return;
  game.setFastForwardRatio(speed);
- game.setVSync(false);
+ game.setVSync(speed===1);
  if(speed>1){game.toggleFastForward(1);e.isFastForward=true;}
  appliedSpeed=speed;
  activeSpeedEmulator=e;
@@ -418,10 +418,13 @@ function updateCanvasCrop(){
  }
  if(observedCanvas!==canvas){observedCanvas=canvas;new MutationObserver(updateCanvasCrop).observe(canvas,{attributes:true,attributeFilter:['width','height']});}
 }
+function refreshCanvasImage(){
+ const canvas=emulator()?.canvas;if(canvas){canvas.style.setProperty('object-fit',!isDS?'cover':'contain','important');canvas.style.setProperty('image-rendering',!isDS||el('sharp-image').checked?'pixelated':'auto','important');const inlineColor=window.applyGameColor?.(canvas,settings);canvas.style.filter=inlineColor||settings.brightness===100&&settings.saturation===100&&settings.filter==='original'?'none':'brightness('+settings.brightness+'%) saturate('+settings.saturation+'%) '+({mono:'grayscale(1)',warm:'sepia(.35)',lcd:'contrast(.9)',crt:'contrast(1.18)'}[settings.filter]||'')}
+}
 function apply(){
  applyTheme(settings.theme);write('fire-game-theme',settings.theme);document.body.dataset.screen='full';
  for(const key of ['focus','contrast','bigtext'])document.body.classList.toggle(key,!!settings[key]);document.body.classList.toggle('scan',['lcd','crt'].includes(settings.filter));
- const canvas=emulator()?.canvas;if(canvas){canvas.style.setProperty('object-fit',!isDS?'cover':'contain','important');canvas.style.setProperty('image-rendering',!isDS||el('sharp-image').checked?'pixelated':'auto','important');canvas.style.filter=settings.brightness===100&&settings.saturation===100&&settings.filter==='original'?'none':'brightness('+settings.brightness+'%) saturate('+settings.saturation+'%) '+({mono:'grayscale(1)',warm:'sepia(.35)',lcd:'contrast(.9)',crt:'contrast(1.18)'}[settings.filter]||'')}
+ refreshCanvasImage();
  Android.orientation(settings.orientation==='vertical'?1:settings.orientation==='horizontal'?2:0);Android.immersive(!!settings.focus);
  const e=emulator();
  applyDSDisplay();
@@ -434,7 +437,7 @@ el('sharp-image').addEventListener('change',apply);el('control-size').addEventLi
 new ResizeObserver(place).observe(deck);new ResizeObserver(()=>{updateCanvasCrop();applyDSDisplay()}).observe(el('game'));apply();
 function hideEmulatorMenu(){const menu=emulator()?.elements?.menuToggle;if(menu)menu.remove();}
 new MutationObserver(hideEmulatorMenu).observe(el('game'),{childList:true,subtree:true});hideEmulatorMenu();
-window.EJS_onGameStart=()=>{const core=emulator();core.changeSettingOption('save-save-interval','0');if(core.Module.AL)core.Module.AL.QUEUE_LOOKAHEAD=.18;hideEmulatorMenu();refreshCheckpoint();updateMeta(rom.id,{last:Date.now(),sessions:(gameMeta(rom.id).sessions||0)+1});apply();say('Jogando offline');if(backdrop)setTimeout(paintBackdrop,1500);
+window.EJS_onGameStart=()=>{const core=emulator();window.recordStartupPerformance(core);core.changeSettingOption('save-save-interval','0');if(core.Module.AL)core.Module.AL.QUEUE_LOOKAHEAD=.18;hideEmulatorMenu();refreshCheckpoint();updateMeta(rom.id,{last:Date.now(),sessions:(gameMeta(rom.id).sessions||0)+1});apply();say('Jogando offline');if(backdrop)setTimeout(paintBackdrop,1500);
  try{const pending=JSON.parse(sessionStorage.getItem('fire-game-restore')||'null');if(pending?.id===rom.id&&Number.isSafeInteger(pending.time)){sessionStorage.removeItem('fire-game-restore');setTimeout(()=>useCheckpoint(false,[rom.id,pending.time]),350)}}catch{sessionStorage.removeItem('fire-game-restore')}
  setInterval(()=>{
  const e=emulator();if(document.hidden||!e?.started||e.paused)return;activeSeconds++;if(activeSeconds%15===0)updateMeta(rom.id,{seconds:(gameMeta(rom.id).seconds||0)+15});if(activeSeconds%Number(settings.interval)===0)saveGame(false);

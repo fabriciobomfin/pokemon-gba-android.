@@ -335,13 +335,13 @@ public class OfflineSmokeRunner extends Instrumentation {
             waitJs(app, "location.pathname.endsWith('/play.html') && !!window.EJS_emulator");
             waitJs(app, "!!(window.EJS_emulator && EJS_emulator.started && EJS_emulator.gameManager && EJS_emulator.gameManager.getFrameNum()>120)");
             if("diagnostic-ui".equals(phase)){
-                js(app,"toggleSettings(true);activateGameSettings('advanced');el('performance-diagnostic').click()");
+                js(app,"settings.brightness=90;settings.saturation=110;apply();toggleSettings(true);activateGameSettings('advanced');el('performance-diagnostic').click()");
                 waitJs(app,"!!window.lastPerformanceReport");
                 org.json.JSONObject diagnostic=new org.json.JSONObject(new org.json.JSONArray("["+js(app,"lastPerformanceReport")+"]").getString(0));
-                require(diagnostic.getDouble("fpsAverage")>0 && diagnostic.getJSONArray("canvas").getInt(0)==480 && !diagnostic.getBoolean("duplicateAutosave"),"Diagnostic report is incomplete");
+                require(diagnostic.getString("colorPipeline").equals("shader") && diagnostic.getString("filter").equals("none") && diagnostic.getDouble("fpsAverage")>0 && diagnostic.getJSONArray("canvas").getInt(0)==480 && !diagnostic.getBoolean("duplicateAutosave"),"Diagnostic report is incomplete");
                 java.util.concurrent.atomic.AtomicReference<String> clipboard=new java.util.concurrent.atomic.AtomicReference<>();
                 runOnMainSync(()->{android.content.ClipboardManager manager=(android.content.ClipboardManager)app.getSystemService(android.content.Context.CLIPBOARD_SERVICE);clipboard.set(manager.getPrimaryClip().getItemAt(0).getText().toString());});
-                require(clipboard.get()!=null && clipboard.get().contains("4.2-diagnostico"),"Diagnostic was not copied to clipboard");
+                require(clipboard.get()!=null && clipboard.get().contains("4.3"),"Diagnostic was not copied to clipboard");
                 android.util.Log.i("FireGameDeviceDiagnostic",diagnostic.toString());
                 Bundle result=new Bundle();result.putString("stream","\nOK (1 test)\n");finish(Activity.RESULT_OK,result);return;
             }
