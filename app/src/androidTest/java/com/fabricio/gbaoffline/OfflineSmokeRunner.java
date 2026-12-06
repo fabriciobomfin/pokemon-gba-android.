@@ -338,7 +338,7 @@ public class OfflineSmokeRunner extends Instrumentation {
                 js(app,"settings.brightness=90;settings.saturation=110;apply();toggleSettings(true);activateGameSettings('advanced');el('performance-diagnostic').click()");
                 waitJs(app,"!!window.lastPerformanceReport");
                 org.json.JSONObject diagnostic=new org.json.JSONObject(new org.json.JSONArray("["+js(app,"lastPerformanceReport")+"]").getString(0));
-                require(diagnostic.getString("colorPipeline").equals("shader") && diagnostic.getString("filter").equals("none") && diagnostic.getDouble("fpsAverage")>0 && diagnostic.getJSONArray("canvas").getInt(0)==480 && !diagnostic.getBoolean("duplicateAutosave"),"Diagnostic report is incomplete");
+                require(diagnostic.getString("colorPipeline").equals("shader") && diagnostic.getString("filter").equals("none") && diagnostic.getDouble("fpsAverage")>0 && diagnostic.getJSONArray("canvas").getInt(0)==240 && !diagnostic.getBoolean("duplicateAutosave"),"Diagnostic report is incomplete");
                 java.util.concurrent.atomic.AtomicReference<String> clipboard=new java.util.concurrent.atomic.AtomicReference<>();
                 runOnMainSync(()->{android.content.ClipboardManager manager=(android.content.ClipboardManager)app.getSystemService(android.content.Context.CLIPBOARD_SERVICE);clipboard.set(manager.getPrimaryClip().getItemAt(0).getText().toString());});
                 require(clipboard.get()!=null && clipboard.get().contains("4.3"),"Diagnostic was not copied to clipboard");
@@ -388,7 +388,7 @@ public class OfflineSmokeRunner extends Instrumentation {
             js(app,"speedBtn.click()");waitJs(app,"settings.speed==='1' && appliedSpeed===1 && !EJS_emulator.isFastForward");
             js(app,"speedBtn.click();speedBtn.click()");waitJs(app,"settings.speed==='3' && appliedSpeed===3 && EJS_emulator.isFastForward");
             js(app,"settings.speed='1';updateSpeed(true)");waitJs(app,"appliedSpeed===1 && !EJS_emulator.isFastForward");Thread.sleep(350);
-            require("true".equals(js(app,"EJS_emulator.canvas.width===480 && EJS_emulator.canvas.height===320 && !EJS_emulator.saveSaveInterval && getComputedStyle(EJS_emulator.canvas).filter==='none'")),"GBA render size, redundant autosave or identity filter regression");
+            require("true".equals(js(app,"EJS_emulator.canvas.width===240 && EJS_emulator.canvas.height===160 && !EJS_emulator.saveSaveInterval && getComputedStyle(EJS_emulator.canvas).filter==='none'")),"GBA render size, redundant autosave or identity filter regression");
             android.util.Log.i("FireGameAudioStart",js(app,"JSON.stringify(window.audioProbe)"));
             waitJs(app,"window.audioProbe?.sounding>5");
             double normalFps=measuredFps(app,3000);
