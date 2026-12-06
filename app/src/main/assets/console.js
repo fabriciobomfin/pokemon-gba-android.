@@ -287,6 +287,8 @@ async function syncSpeed(e,speed,generation){
  game.toggleFastForward(0);
  e.isFastForward=false;
  if(!await waitForCoreFrame(e,generation))return;
+ if(!isDS)game.setVariable('mgba_frameskip',speed===1?'auto_threshold':'disabled');
+ if(e.Module.AL)e.Module.AL.QUEUE_LOOKAHEAD=speed===1?.35:.18;
  game.setFastForwardRatio(speed);
  game.setVSync(false);
  if(speed>1){game.toggleFastForward(1);e.isFastForward=true;}

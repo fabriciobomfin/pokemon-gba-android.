@@ -106,7 +106,7 @@ window.startPerformanceDiagnostic=()=>{
   clearInterval(timer);observer?.disconnect();document.removeEventListener('pointerdown',touched,true);diagnosticRunning=false;
   const average=key=>samples.reduce((sum,sample)=>sum+sample[key],0)/samples.length;
   let gl,gpu;try{gl=core.canvas.getContext('webgl2')||core.canvas.getContext('webgl');gpu=gl?.getExtension('WEBGL_debug_renderer_info')}catch{}
-  const report={fireGame:'4.4',device:JSON.parse(Android.diagnosticDevice()),system:isDS?'DS':'GBA',speed:settings.speed,durationMs:Math.round(now-began),touches,startup:window.startupPerformance,
+  const report={fireGame:'4.5',device:JSON.parse(Android.diagnosticDevice()),system:isDS?'DS':'GBA',speed:settings.speed,durationMs:Math.round(now-began),touches,startup:window.startupPerformance,
    fpsAverage:+average('fps').toFixed(1),fpsMinimum:+Math.min(...samples.map(sample=>sample.fps)).toFixed(1),maxEventDelayMs:Math.round(Math.max(...samples.map(sample=>sample.delay))),longTasks,longTaskMs:Math.round(longTaskMs),
    audioState:context?.audioCtx.state,audioSampleRate:context?.audioCtx.sampleRate,audioBaseLatency:context?.audioCtx.baseLatency,emptyAudioQueueSamples:samples.filter(sample=>sample.queuedMs!==null&&sample.queuedMs<1).length,
    samples: samples.map(sample=>({fps:+sample.fps.toFixed(1),delay:Math.round(sample.delay),queuedMs:sample.queuedMs===null?null:Math.round(sample.queuedMs)})),
