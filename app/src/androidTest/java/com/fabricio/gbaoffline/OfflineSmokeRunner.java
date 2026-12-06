@@ -391,7 +391,8 @@ public class OfflineSmokeRunner extends Instrumentation {
             require("true".equals(js(app,"EJS_emulator.canvas.width===240 && EJS_emulator.canvas.height===160 && !EJS_emulator.saveSaveInterval && getComputedStyle(EJS_emulator.canvas).filter==='none'")),"GBA render size, redundant autosave or identity filter regression");
             android.util.Log.i("FireGameAudioStart",js(app,"JSON.stringify(window.audioProbe)"));
             waitJs(app,"window.audioProbe?.sounding>5");
-            double normalFps=measuredFps(app,3000);
+            double normalFps=measuredFps(app,15000);
+            require("true".equals(js(app,"audioProbe.sounding>30 && audioProbe.maxGapMs<20")),"Audio scheduling gaps at 1x during touch/autosave: "+js(app,"JSON.stringify(audioProbe)"));
             js(app,"settings.speed='2';updateSpeed(true)");waitJs(app,"appliedSpeed===2 && EJS_emulator.isFastForward");Thread.sleep(350);
             double doubleFps=measuredFps(app,4000);
             js(app,"settings.speed='3';updateSpeed(true)");waitJs(app,"appliedSpeed===3 && EJS_emulator.isFastForward");Thread.sleep(350);
