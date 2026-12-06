@@ -288,7 +288,7 @@ async function syncSpeed(e,speed,generation){
  e.isFastForward=false;
  if(!await waitForCoreFrame(e,generation))return;
  game.setFastForwardRatio(speed);
- game.setVSync(speed===1);
+ game.setVSync(false);
  if(speed>1){game.toggleFastForward(1);e.isFastForward=true;}
  appliedSpeed=speed;
  activeSpeedEmulator=e;
