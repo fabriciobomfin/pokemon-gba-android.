@@ -41,12 +41,14 @@ class Page:
 adb('install', '-r', 'out/Lagann-Emulator.apk'); adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0'); adb('shell', 'settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed'); adb('logcat', '-c')
 adb('shell', 'am', 'start', '-W', '-n', PK + '/.MainActivity'); p = Page()
 ok('biblioteca abre', p.until("typeof games!=='undefined'&&!!document.querySelector('.empty')")); print('      ', p.js('navigator.userAgent')); time.sleep(2); shot('1-biblioteca')
-for rom in sys.argv[1:]:
-    if rom.startswith('--'): continue
-    b = base64.b64encode(open(rom, 'rb').read()).decode(); n = pathlib.Path(rom).name
-    p.js("window._b=''")
-    for i in range(0, len(b), 60000): p.js(f"_b+={json.dumps(b[i:i+60000])}")
-    p.js(f"(async()=>{{await addRom({json.dumps(n)},b64(_b).buffer);await load();await render()}})()")
+def importar():
+    for rom in sys.argv[1:]:
+        if rom.startswith('--'): continue
+        b = base64.b64encode(open(rom, 'rb').read()).decode(); n = pathlib.Path(rom).name
+        p.js("window._b=''")
+        for i in range(0, len(b), 60000): p.js(f"_b+={json.dumps(b[i:i+60000])}")
+        p.js(f"(async()=>{{await addRom({json.dumps(n)},b64(_b).buffer);await load();await render()}})()")
+importar()
 ok('importa GBA e DS', p.js('games.length') == 2); shot('2-jogos')
 def rot(): return int(next((l.split('=')[1].split()[0] for l in adb('shell', 'dumpsys', 'window').splitlines() if 'mCurrentRotation=' in l or 'mRotation=' in l), '-1').replace('ROTATION_', '') or -1)
 for sy, name in (('gba', 'GBA'), ('nds', 'DS')):
@@ -68,8 +70,15 @@ for sy, name in (('gba', 'GBA'), ('nds', 'DS')):
 p.js("void play(games.find(g=>g.sys=='gba').id,'resume')"); p.until("typeof ready!=='undefined'&&ready", 60); time.sleep(6)
 adb('shell', 'input', 'keyevent', '3'); time.sleep(3); adb('shell', 'am', 'force-stop', PK); adb('shell', 'am', 'start', '-W', '-n', PK + '/.MainActivity'); p.connect()
 ok('saves sobrevivem ao fechar o app à força', p.until("typeof games!=='undefined'&&games.length===2&&DB.keys('srams').then(k=>k.length>0)", 30))
+NOVO = "typeof games!=='undefined'&&fetch('motion.css').then(r=>r.text()).then(t=>!t.includes('VERSAO-DE-TESTE'))"
 if '--atualizar' in sys.argv:
-    p.js("G.autoUpd=false;stab='atual';void go('ajustes')"); time.sleep(1); p.js('A.updCheck()'); ok('acha a atualização no GitHub', p.until("U.estado==='nova'", 60)); print('       ', p.js('JSON.stringify(U)')); shot('6-atualizacao')
+    ok('automática: atualizou sozinha ao reabrir', p.until(NOVO, 10))
+    # do zero e sem internet, para desligar a automática e provar o botão
+    adb('shell', 'am', 'force-stop', PK); adb('shell', 'pm', 'clear', PK); adb('shell', 'svc', 'wifi', 'disable'); adb('shell', 'svc', 'data', 'disable'); time.sleep(4)
+    adb('shell', 'am', 'start', '-W', '-n', PK + '/.MainActivity'); p.connect(); p.until("typeof games!=='undefined'&&!!document.querySelector('.empty')"); p.js('G.autoUpd=false;saveG()'); importar(); time.sleep(3)
+    p.js("stab='atual';void go('ajustes')"); time.sleep(1); p.js('A.updCheck()'); ok('sem internet: avisa e não trava', p.until("U.estado==='erro'", 60)); print('       ', p.js('U.erro'))
+    adb('shell', 'svc', 'wifi', 'enable'); adb('shell', 'svc', 'data', 'enable'); time.sleep(15)
+    p.js("stab='atual';void go('ajustes')"); time.sleep(1); p.js('A.updCheck()'); ok('acha a atualização no GitHub', p.until("U.estado==='nova'", 60)); print('       ', p.js('JSON.stringify(U)')); shot('6-atualizacao')
     p.js('A.updGo()'); ok('baixa', p.until("U.estado==='pronta'", 90)); shot('7-pronta'); p.js('A.updNow()'); time.sleep(5); p.connect()
     ok('reinicia com a versão do GitHub', p.until("typeof games!=='undefined'&&fetch('motion.css').then(r=>r.text()).then(t=>!t.includes('VERSAO-DE-TESTE'))", 30)); ok('jogos continuam', p.until('games.length===2', 10))
     p.js('A.updCheck()'); ok('fica em dia', p.until("U.estado==='atual'", 60)); shot('8-em-dia')
