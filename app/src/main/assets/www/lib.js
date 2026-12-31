@@ -1,6 +1,6 @@
 /* Lagann Emulator — base compartilhada: temas, preferências, banco e utilidades */
 'use strict';
-const VERSION='7.0.0';
+const VERSION='7.1.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -196,17 +196,21 @@ async function importSram(g){const [f]=await pick('');if(!f)return false;if(f.si
 /* ---------- rolagem de barras de intervalo ---------- */
 const fillRange=i=>i.style.setProperty('--p',((i.value-i.min)/(i.max-i.min)*100)+'%');
 document.addEventListener('input',e=>{if(e.target.type==='range')fillRange(e.target)});
+/* fundo que desliza até a aba escolhida */
+let segPos={};function segs(root){$$('[data-seg]',root).forEach(w=>{const on=$('.on',w);if(!on)return;const i=document.createElement('i');i.className='sel';const k=w.dataset.seg,to=[on.offsetLeft,on.offsetTop,on.offsetWidth,on.offsetHeight],set=p=>i.style.cssText=`transform:translate(${p[0]}px,${p[1]}px);width:${p[2]}px;height:${p[3]}px`;set(segPos[k]||to);w.prepend(i);i.offsetWidth;set(to);segPos[k]=to})}
 const toggle=(k,on,cls='')=>`<button class="sw ${on?'on':''} ${cls}" role="switch" aria-checked="${!!on}" data-sw="${k}"><i></i></button>`;
 const select=(k,opts,v,cls='')=>`<select data-sel="${k}" class="${cls}">${opts.map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(v)?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
 /* ---------- ambientação: uma única tela leve, a 30 quadros/s, só na biblioteca ---------- */
 const Amb={c:null,p:[],on:false,start(){if(this.c)return;this.c=document.createElement('canvas');this.c.className='ambc';document.body.prepend(this.c);this.x=this.c.getContext('2d');addEventListener('resize',()=>this.size());this.size();this.set();let last=0;
-  const f=t=>{requestAnimationFrame(f);if(!this.on||document.hidden||dialogs.length||t-last<32)return;const d=Math.min(.06,(t-last)/1000);last=t;this.draw(d,t/1000)};requestAnimationFrame(f)},
+  const f=t=>{requestAnimationFrame(f);if(!this.on||document.hidden||dialogs.length||t-last<32||document.querySelector('.wipe'))return;const d=Math.min(.06,(t-last)/1000);last=t;this.draw(d,t/1000)};requestAnimationFrame(f)},
  size(){this.w=this.c.width=innerWidth;this.h=this.c.height=innerHeight},
- set(){if(!this.c)return;const m=AMB[CUR]||'dust';this.m=m;this.on=G.ambLive&&moving()&&m!=='none';this.x.clearRect(0,0,this.w,this.h);const t=theme(CUR);this.a=rgb(G.accent||t.acc);this.b=rgb(t.body[1]);
+ set(){if(!this.c)return;this.glows={};const m=AMB[CUR]||'dust';this.m=m;this.on=G.ambLive&&moving()&&m!=='none';this.x.clearRect(0,0,this.w,this.h);const t=theme(CUR);this.a=rgb(G.accent||t.acc);this.b=rgb(t.body[1]);
   const n={stars:64,embers:34,spiral:30,bubbles:24,snow:38,petals:20,fire:22,dust:26,rise:26,aurora:0}[m]||0;this.p=Array.from({length:n},()=>this.mk(true))},
+ glows:{},glow(c){const k=c.join();if(this.glows[k])return this.glows[k];const g=document.createElement('canvas');g.width=g.height=96;const y=g.getContext('2d'),r=y.createRadialGradient(48,48,0,48,48,48);for(const [o,a] of [[0,1],[.25,.72],[.5,.36],[.75,.11],[1,0]])r.addColorStop(o,`rgba(${k},${a})`);y.fillStyle=r;y.fillRect(0,0,96,96);return this.glows[k]=g},
  mk(any){const r=Math.random,m=this.m;return{x:r()*this.w,y:any?r()*this.h:(m==='snow'||m==='petals'?-12:this.h+12),s:r(),q:r()*6.283,v:.4+r()*.9}},
  draw(d,t){const x=this.x,{w,h,m}=this,A=(o,c=this.a)=>`rgba(${c.join(',')},${Math.max(0,o)})`;x.clearRect(0,0,w,h);
-  if(m==='aurora'){for(let i=0;i<3;i++){const g=x.createLinearGradient(0,0,0,h*.62);g.addColorStop(0,A(0));g.addColorStop(.5,A(.1-.02*i,i===1?this.b.map(v=>Math.min(255,v*1.7|0)):this.a));g.addColorStop(1,A(0));x.fillStyle=g;x.beginPath();x.moveTo(0,0);for(let k=0;k<=w;k+=24)x.lineTo(k,h*(.2+.09*i)+Math.sin(k/110+t*.35+i*2)*46+Math.sin(k/47-t*.22)*15);x.lineTo(w,h*.62);x.lineTo(0,h*.62);x.fill()}return}
+  /* cortinas de luz: um brilho pronto, esticado e somado; sem bordas e quase sem custo */
+  if(m==='aurora'){const c2=this.b.map(v=>Math.min(255,v*1.9|0));x.globalCompositeOperation='lighter';for(let i=0;i<9;i++){const p=i/9,cx=w*(p+.09*Math.sin(t*.11+i*1.700)),wd=w*(.34+.1*Math.sin(t*.17+i)),hh=h*(.62+.16*Math.sin(t*.13+i*2.300)),y=h*(-.12+.05*Math.sin(t*.19+i*1.300));x.globalAlpha=.1+.09*Math.sin(t*.31+i*1.900);x.drawImage(this.glow(i%3===1?c2:this.a),cx-wd/2,y,wd,hh)}x.globalAlpha=1;x.globalCompositeOperation='source-over';return}
   for(let i=0;i<this.p.length;i++){const p=this.p[i];p.q+=d*(1+p.s);let o,z;
    if(m==='stars'){o=.12+.5*(.5+.5*Math.sin(p.q*1.300))*p.s;z=.5+p.s*1.200;p.x-=d*2*p.v;if(p.x<-4)p.x=w+4;x.fillStyle=p.s>.7?A(o):`rgba(255,255,255,${o})`;x.beginPath();x.arc(p.x,p.y,z,0,7);x.fill();continue}
    if(m==='snow'){p.y+=d*22*p.v;p.x+=Math.sin(p.q)*d*13;o=.1+.3*p.s;z=1+p.s*1.700}
