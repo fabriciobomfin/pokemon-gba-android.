@@ -1,0 +1,10 @@
+{
+ "versao": "7.0.0",
+ "apkMinimo": 700,
+ "novidades": [
+  "Botão de atualizar dentro do app, direto do GitHub, sem baixar APK.",
+  "Abertura dos jogos mais rápida: os núcleos já vêm prontos.",
+  "Desenho da imagem até 10 vezes mais leve.",
+  "Backup do Lagann antigo entra completo: saves, pontos, capas e anotações."
+ ]
+}

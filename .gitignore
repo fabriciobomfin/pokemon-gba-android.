@@ -1,23 +1,15 @@
-.gradle/
-**/build/
-local.properties
+# NUNCA publicar a chave de assinatura do app
+assinatura/
 *.jks
 *.keystore
-# Games and personal saves must never be committed.
+*.p12
+senha.txt
+out/
+__pycache__/
+# Jogos e saves pessoais não entram no repositório
 *.gba
-*.gb
-*.gbc
-*.rom
+*.nds
 *.sav
 *.srm
-*.state
-app/src/main/assets/data/
-__pycache__/
-*.pyc
-
-*.nds
 *.dsv
-
-*.p12
-*.pfx
-signing-private/
+*.state

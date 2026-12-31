@@ -1,101 +1,56 @@
-name: Build Android APK
+name: Testar no Android
 on:
-  workflow_dispatch:
   push:
-    branches: [main]
+    paths-ignore: ['**.md', 'apk/**']
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  build:
+  testar:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-          log-accepted-android-sdk-licenses: false
-      - name: Verify game color pipeline
-        run: node tools/test_game_color.cjs
-      - name: Prepare complete offline emulator (pinned and checksummed)
-        run: python3 tools/prepare_emulator.py
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - name: Build release and two update-test versions
+      - name: Ferramentas
         run: |
-          gradle assembleDebug -PfireVersionCode=13 --no-daemon --stacktrace
-          mkdir -p app/build/upgrade
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/upgrade/app-baseline.apk
-          gradle assembleDebug assembleRelease lintRelease --no-daemon --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/upgrade/app-upgrade.apk
-          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" app/build/upgrade/apksigner.jar
-      - name: Verify packaged offline assets and absence of ROMs
-        run: python3 tools/verify_apk.py app/build/outputs/apk/release/app-release-unsigned.apk
-      - name: Sign release when permanent key is configured
-        env:
-          KEY_BASE64: ${{ secrets.FIREGAME_KEYSTORE_BASE64 }}
-          KEY_PASSWORD: ${{ secrets.FIREGAME_KEYSTORE_PASSWORD }}
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends aapt apksigner zipalign dalvik-exchange libandroid-23-java libandroid-json-org-java gcc-arm-none-eabi openjdk-17-jdk-headless
+          pip install --break-system-packages -q websocket-client
+      - name: Atualizador (13 cenários)
         run: |
-          if [ -n "$KEY_BASE64" ]; then
-            umask 077
-            printf '%s' "$KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/firegame.p12"
-            printf '%s' "$KEY_PASSWORD" > "$RUNNER_TEMP/firegame-password.txt"
-            export FIREGAME_KEYSTORE="$RUNNER_TEMP/firegame.p12"
-            export FIREGAME_PASSWORD_FILE="$RUNNER_TEMP/firegame-password.txt"
-            export APKSIGNER_JAR="$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar"
-            python3 tools/sign_release.py app/build/outputs/apk/release/app-release-unsigned.apk app/build/release/Fire-Game.apk
-            rm "$FIREGAME_KEYSTORE" "$FIREGAME_PASSWORD_FILE"
-          fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Fire-Game-diagnostic-unsigned
-          path: |
-            app/build/outputs/apk/release/app-release-unsigned.apk
-            app/build/upgrade/apksigner.jar
-          if-no-files-found: error
-          retention-days: 7
-      - name: Enable KVM
+          mkdir -p /tmp/t && javac -nowarn -encoding UTF-8 -cp /usr/share/java/json-android.jar -d /tmp/t app/src/main/java/com/fabricio/lagann/Updater.java testes/UpdaterTest.java
+          java -Dfile.encoding=UTF-8 -cp /tmp/t:/usr/share/java/json-android.jar com.fabricio.lagann.UpdaterTest
+      - name: Versões coerentes
+        run: |
+          V=$(python3 -c "import json;print(json.load(open('app/src/main/assets/www/versao.json'))['versao'])")
+          grep -q "const VERSION='$V'" app/src/main/assets/www/lib.js
+          test -z "$(git ls-files | grep -iE '\.(jks|keystore|p12|gba|nds|sav)$|senha')"
+      - name: Jogos de teste
+        run: cd testes && bash montar.sh
+      - name: APK de teste
+        run: |
+          echo '/* VERSAO-DE-TESTE */' >> app/src/main/assets/www/motion.css
+          DEBUG=1 ./build.sh
+      - name: Liberar KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Android offline import and gameplay smoke test
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Android 15
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
           target: google_apis
           profile: pixel_2
-          disable-animations: true
-          emulator-options: -no-window -skin 720x1280 -dpi-device 280 -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tools/android_smoke.sh
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 testes/android.py "testes/Teste GBA (BR).gba" "testes/Teste DS.nds" ${{ github.ref == 'refs/heads/main' && '--atualizar' || '' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Android-test-and-lint-reports
-          path: |
-            app/build/reports/
-            app/build/outputs/androidTest-results/
-          if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Fire-Game-unsigned-for-permanent-signing
-          path: |
-            app/build/outputs/apk/release/app-release-unsigned.apk
-            app/build/upgrade/apksigner.jar
-          if-no-files-found: error
-          retention-days: 90
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Fire-Game-signed-release
-          path: app/build/release/Fire-Game.apk
-          if-no-files-found: ignore
-          retention-days: 90
+          name: capturas
+          path: resultado/
+          retention-days: 14
