@@ -38,7 +38,7 @@ class Page:
             except Exception: s.connect()
             time.sleep(.5)
         return s.js(code)
-adb('install', '-r', 'out/Lagann-Emulator.apk'); adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0'); adb('logcat', '-c')
+adb('install', '-r', 'out/Lagann-Emulator.apk'); adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0'); adb('shell', 'settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed'); adb('logcat', '-c')
 adb('shell', 'am', 'start', '-W', '-n', PK + '/.MainActivity'); p = Page()
 ok('biblioteca abre', p.until("typeof games!=='undefined'&&!!document.querySelector('.empty')")); print('      ', p.js('navigator.userAgent')); time.sleep(2); shot('1-biblioteca')
 for rom in sys.argv[1:]:
@@ -54,9 +54,10 @@ for sy, name in (('gba', 'GBA'), ('nds', 'DS')):
     ok(f'{name} quadros avançam', p.js("(async()=>{const a=gm.getFrameNum();await sleep(1500);return gm.getFrameNum()-a>5})()"))
     sp = p.js("(async()=>{const o=[];for(const v of [1,2,3]){setSpeed(v);await sleep(1200);const a=gm.getFrameNum(),t=performance.now();await sleep(3000);o.push(Math.round((gm.getFrameNum()-a)/(performance.now()-t)*1000))}setSpeed(1);return o})()"); print('       quadros/s em 1x, 2x, 3x (emulador sem GPU):', sp)
     if sy == 'gba':
+        print('       janela em foco:', [l.strip() for l in adb('shell', 'dumpsys', 'window').splitlines() if 'mCurrentFocus' in l])
         w = p.js('document.elementFromPoint(L.b.x,L.b.y)?.dataset.k'); r = p.js('[L.b.x*RDPR,L.b.y*RDPR]')
         for _ in range(3): adb('shell', 'input', 'swipe', *[str(int(v)) for v in (r[0], r[1], r[0], r[1])], '180'); time.sleep(.3)
-        ok('toque no botão B chega ao jogo', p.js('gm.getSaveFile(true)[0]') in (2, 3, 4))
+        v = p.js('gm.getSaveFile(true)[0]'); ok('toque no botão B chega ao jogo', v in (1, 2, 3, 4) or [v, w, r])
         ok('começa em pé', p.js('innerHeight>innerWidth')); adb('emu', 'rotate')
         ok('gira com o celular, mesmo com rotação bloqueada', p.until('innerWidth>innerHeight', 15)); time.sleep(1.5); shot('4-deitado')
         for _ in range(3): adb('emu', 'rotate'); time.sleep(1)

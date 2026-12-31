@@ -107,7 +107,7 @@ let LL=null,LA=null,acc=0,prevT=0,late=0,budget=13;
 let looping=false;const wake=()=>{if(LL&&!looping&&!paused){looping=true;prevT=0;requestAnimationFrame(engineLoop)}};
 function engineLoop(t){if(paused||!ready||!LL){looping=false;return}requestAnimationFrame(engineLoop);
  const dt=prevT?Math.min(100,t-prevT):16;prevT=t;const goal=rate===0?1e3:FPS0()*rate*dt/1000;acc=Math.min(acc+goal,rate===0?1e3:Math.max(3,goal*2.2));
- const lim=rate===1?26:budget,t0=performance.now();let n=0;
+ const lim=rate===1?Math.max(26,Math.min(60,dt*.8)):budget,t0=performance.now();let n=0;
  while(acc>=1&&!paused){if(LA.currData)break;LL.runner();acc--;n++;if(performance.now()-t0>lim)break}
  /* sem folga: troca quadros exibidos por velocidade (30 desenhos/s, processador quase todo no jogo) */
  if(rate!==1){late=acc>=1?Math.min(40,late+1):Math.max(0,late-.5);budget=late>12?29:late<2?13:budget}else{late=0;budget=13}}

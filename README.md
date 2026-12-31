@@ -29,4 +29,4 @@ Uma atualização que não abrir é desfeita sozinha. O repositório precisa con
 
 ## Licença
 
-GNU GPL v3 (`LICENSE`). mGBA: MPL 2.0. DeSmuME: GPL v2. A versão anterior deste projeto (Fire Game) está no histórico, na tag `versao-antiga`.
+GNU GPL v3 (`LICENSE`). mGBA: MPL 2.0. DeSmuME: GPL v2. A versão anterior deste projeto (Fire Game) está no histórico, na ramificação `versao-antiga`.
