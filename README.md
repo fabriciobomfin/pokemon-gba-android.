@@ -1,4 +1,4 @@
-# Lagann Emulator
+# Multi Emulator
 
 Emulador de Game Boy Advance e Nintendo DS para Android, em português. Interface própria em HTML, CSS e JavaScript, com os núcleos mGBA e DeSmuME 2015 do [EmulatorJS](https://github.com/EmulatorJS/EmulatorJS) 4.2.3.
 

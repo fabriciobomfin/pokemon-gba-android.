@@ -1,12 +1,11 @@
 {
- "versao": "7.1.0",
+ "versao": "7.2.0",
  "apkMinimo": 700,
  "novidades": [
-  "Controles redesenhados, com 8 estilos e resposta ao toque: direcional que inclina e alavanca que se move.",
-  "Bateria, hora e FPS numa pílula embaixo da imagem, que você pode mudar de lugar.",
-  "Editor de botões com painel arrastável, alinhamento magnético e desfazer.",
-  "Enquadramento com 5 opções e 14 filtros de imagem, com prévia do seu próprio jogo.",
-  "Troca de tema lisa, sem travar, e novas animações em todo o app.",
-  "Deitado, o jogo voltou a ocupar a altura inteira da tela."
+  "O app agora se chama Multi Emulator.",
+  "Abertura nova: o logo e o nome nascem no centro e pousam no topo enquanto a biblioteca entra.",
+  "Ao filtrar, buscar, ordenar ou trocar entre grade e lista, as capas deslizam até o novo lugar.",
+  "Ao sair do jogo, a capa volta do centro para a biblioteca.",
+  "Cabeçalho fixo ao rolar e entrada mais suave dos cartões."
  ]
 }

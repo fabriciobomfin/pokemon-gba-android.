@@ -1,6 +1,6 @@
-/* Lagann Emulator — base compartilhada: temas, preferências, banco e utilidades */
+/* Multi Emulator — base compartilhada: temas, preferências, banco e utilidades */
 'use strict';
-const VERSION='7.1.0';
+const VERSION='7.2.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -197,7 +197,7 @@ async function importSram(g){const [f]=await pick('');if(!f)return false;if(f.si
 const fillRange=i=>i.style.setProperty('--p',((i.value-i.min)/(i.max-i.min)*100)+'%');
 document.addEventListener('input',e=>{if(e.target.type==='range')fillRange(e.target)});
 /* fundo que desliza até a aba escolhida */
-let segPos={};function segs(root){$$('[data-seg]',root).forEach(w=>{const on=$('.on',w);if(!on)return;const i=document.createElement('i');i.className='sel';const k=w.dataset.seg,to=[on.offsetLeft,on.offsetTop,on.offsetWidth,on.offsetHeight],set=p=>i.style.cssText=`transform:translate(${p[0]}px,${p[1]}px);width:${p[2]}px;height:${p[3]}px`;set(segPos[k]||to);w.prepend(i);i.offsetWidth;set(to);segPos[k]=to})}
+let segPos={};function segs(root,one){(one?[one]:$$('[data-seg]',root)).forEach(w=>{const on=$('.on',w);if(!on)return;const i=document.createElement('i');i.className='sel';const k=w.dataset.seg,to=[on.offsetLeft,on.offsetTop,on.offsetWidth,on.offsetHeight],set=p=>i.style.cssText=`transform:translate(${p[0]}px,${p[1]}px);width:${p[2]}px;height:${p[3]}px`;set(segPos[k]||to);w.prepend(i);i.offsetWidth;set(to);segPos[k]=to})}
 const toggle=(k,on,cls='')=>`<button class="sw ${on?'on':''} ${cls}" role="switch" aria-checked="${!!on}" data-sw="${k}"><i></i></button>`;
 const select=(k,opts,v,cls='')=>`<select data-sel="${k}" class="${cls}">${opts.map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(v)?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
 /* ---------- ambientação: uma única tela leve, a 30 quadros/s, só na biblioteca ---------- */
