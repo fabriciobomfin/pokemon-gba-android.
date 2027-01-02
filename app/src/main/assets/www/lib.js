@@ -1,6 +1,6 @@
 /* Multi Emulator — base compartilhada: temas, preferências, banco e utilidades */
 'use strict';
-const VERSION='7.2.2';
+const VERSION='7.3.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -171,7 +171,8 @@ const promptBox=(title,val='')=>dialog(`<h2>${esc(title)}</h2><input class="fiel
 const menuBox=(title,items)=>dialog(`<h2>${esc(title)}</h2>${items.filter(Boolean).map(([k,l,c])=>`<button class="btn ${c||''}" data-k="${k}">${esc(l)}</button>`).join('')}<button class="btn ghost" data-close>Fechar</button>`,(d,c)=>$$('[data-k]',d).forEach(b=>b.onclick=()=>c(b.dataset.k))).result;
 
 /* ---------- arquivos ---------- */
-function pick(accept,multiple){return new Promise(r=>{const i=document.createElement('input');i.type='file';if(accept)i.accept=accept;i.multiple=!!multiple;i.style.display='none';
+let picking=0,pickedAt=0;
+function pick(accept,multiple){return new Promise(ok=>{picking++;const r=v=>{picking--;pickedAt=Date.now();ok(v)};const i=document.createElement('input');i.type='file';if(accept)i.accept=accept;i.multiple=!!multiple;i.style.display='none';
  i.onchange=()=>{r([...i.files]);i.remove()};i.oncancel=()=>{r([]);i.remove()};document.body.append(i);i.click()})}
 async function saveFile(name,data,mime='application/octet-stream'){
  name=name.replace(/[\\/:*?"<>|]/g,'_');const u8=data instanceof Uint8Array?data:new Uint8Array(await new Blob([data]).arrayBuffer());

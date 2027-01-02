@@ -1,8 +1,9 @@
 {
- "versao": "7.2.2",
+ "versao": "7.3.0",
  "apkMinimo": 700,
  "novidades": [
-  "Avisa quando o backup escolhido está vazio (0 B).",
-  "Ao restaurar o backup antigo, já sugere o jogo importado com o mesmo nome."
+  "A atualização automática agora também procura quando você volta para o app, e se aplica sozinha na biblioteca.",
+  "Mostra quando foi a última verificação automática e o resultado.",
+  "No APK novo: arquivos escolhidos são lidos inteiros, mesmo que o celular informe 0 B."
  ]
 }

@@ -31,6 +31,18 @@ function lib(){
 
 /* ---------- Atualização pelo GitHub ---------- */
 let U={estado:'',novidades:[]},updQuiet=false;
+/* automática: procura ao abrir e ao voltar para o app; só reinicia sozinha se ninguém estiver usando a tela */
+let updMexeu=false,updSeletor=0,updInicio=0;
+addEventListener('pointerdown',e=>{if(!e.target.closest?.('.intro'))updMexeu=true},true);addEventListener('keydown',()=>updMexeu=true,true);
+const updNota=r=>{try{localStorage.setItem('lagann.auto',JSON.stringify({t:Date.now(),r}))}catch{}};
+const updUltima=()=>{try{const a=JSON.parse(localStorage.getItem('lagann.auto'));return a?`Última verificação automática: ${new Date(a.t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} — ${esc(a.r)}`:'Ainda não houve verificação automática.'}catch{return ''}};
+const updLivre=()=>!updMexeu&&!leaving&&!dialogs.length&&!picking&&Date.now()-pickedAt>6e4&&document.activeElement?.tagName!=='INPUT';
+function updAplica(){if(U.estado!=='pronta'||!G.autoUpd||!updLivre()||Date.now()-(+sessionStorage.getItem('updR')||0)<6e4)return false;sessionStorage.setItem('updR',Date.now());toast('Atualizando…');N.updateRestart();return true}
+function updAuto(frio){if(!N?.updateCheck||!G.autoUpd||picking||['verificando','baixando','instalando','pronta'].includes(U.estado)||Date.now()-updInicio<6e4)return;
+ if(!frio&&Date.now()-(+localStorage.getItem('lagann.upd')||0)<6e5)return;
+ if(navigator.onLine===false)return updNota('sem internet');
+ updInicio=Date.now();try{localStorage.setItem('lagann.upd',updInicio)}catch{}updQuiet=true;N.updateCheck()}
+window.lagannResume=()=>{if(picking||Date.now()-pickedAt<6e4)return;updMexeu=false;if(!updAplica())updAuto()};
 const mb=b=>b>1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const updText=()=>({'':'Toque para procurar novidades no GitHub.',verificando:'Procurando…',atual:'Você está na versão mais recente.',nova:`Há uma atualização${U.versao&&U.versao!==VERSION?' ('+esc(U.versao)+')':''}: ${U.arquivos} ${U.arquivos===1?'arquivo':'arquivos'}, ${mb(U.bytes||0)}.${U.ruim?' Ela não abriu bem da última vez.':''}`,apk:`A versão ${esc(U.versao||'')} traz mudanças no próprio Android. O instalador vai pedir sua confirmação; nada é apagado.`,baixando:U.total>1?`Baixando ${U.feito} de ${U.total}…`:'Baixando…',instalando:'Confirme na janela do Android.',pronta:'Tudo pronto. Reinicie para usar.',erro:esc(U.erro||'Algo deu errado.')}[U.estado]);
 const updButton=()=>{const d=['verificando','baixando'].includes(U.estado),[a,t]={nova:['updGo','Atualizar agora'],apk:['updApk','Baixar e instalar'],pronta:['updNow','Reiniciar agora']}[U.estado]||['updCheck','Verificar agora'];return `<button class="btn acc" data-a="${a}" ${d?'disabled':''}>${t}</button>`};
@@ -38,8 +50,8 @@ const updBanner=()=>['nova','apk','pronta'].includes(U.estado)&&!U.ruim?`<sectio
 /* o nome embaixo do ícone fica no APK: só muda instalando por cima */
 const oldShell=()=>{try{const a=JSON.parse(N?.updateInfo?.()||'{}').apk;return a>0&&a<720}catch{return false}};
 const iconCard=()=>oldShell()&&!['baixando','instalando','verificando','nova','pronta'].includes(U.estado)?`<section class="card set"><h3>Nome novo no ícone</h3><p>Na tela inicial do celular o app ainda aparece como Lagann Emulator. Para trocar, o Android precisa instalar por cima. Jogos e saves continuam.</p><button class="btn" style="margin-top:11px" data-a="updApk">Trocar o nome do ícone</button></section>`:'';
-window.lagannUpdate=o=>{const was=U.estado;U={...U,...o};if(o.estado==='erro'&&updQuiet){U={estado:'',novidades:[]};updQuiet=false;return}
- if(o.estado==='nova'&&updQuiet&&G.autoUpd&&!U.ruim){N.updateApply();return}if(o.estado==='baixando'&&updQuiet)return;updQuiet=false;if(o.estado==='atual')try{localStorage.setItem('lagann.upd',Date.now())}catch{}
+window.lagannUpdate=o=>{const was=U.estado;U={...U,...o};if(updQuiet){if(o.estado==='erro')updNota('falhou: '+(o.erro||'erro desconhecido'));else if(o.estado==='atual')updNota('você já está na versão mais recente');else if(o.estado==='pronta')updNota('versão '+(o.versao||'')+' baixada');else if(o.estado==='apk')updNota('há um APK novo para instalar')}if(o.estado==='erro'&&updQuiet){U={estado:'',novidades:[]};updQuiet=false;return}
+ if(o.estado==='nova'&&updQuiet&&G.autoUpd&&!U.ruim){N.updateApply();return}if(o.estado==='baixando'&&updQuiet)return;updQuiet=false;if(o.estado==='pronta'&&G.autoUpd&&updAplica())return
  if(dialogs.length)return;if(view==='ajustes'&&stab==='atual')render(true);else if(view==='jogos'&&was!==U.estado&&document.activeElement?.id!=='q')render(true)};
 
 /* ---------- Saves ---------- */
@@ -83,7 +95,7 @@ function vAjustes(){const t=theme(G.theme);
  if(stab==='atual'){const u=U,pct=u.estado==='baixando'&&u.total?u.feito/u.total:u.estado==='pronta'?1:u.estado==='verificando'?.25:0;
   b=`<section class="card set"><div class="uc ${u.estado==='verificando'?'busy':''}"><svg class="r" viewBox="0 0 86 86"><circle cx="43" cy="43" r="40"/><circle cx="43" cy="43" r="40" stroke-dashoffset="${251*(1-pct)}"/></svg>${ico(u.estado==='pronta'||u.estado==='atual'?'star':'undo')}</div>
   <h2 style="text-align:center;font-size:1.25rem">Multi Emulator ${VERSION}</h2><p class="us">${updText()}</p>${updButton()}
-  <div class="ln" style="padding:14px 0 0;border:0;margin-top:6px"><div class="tx">Atualizar automaticamente<p>Procura ao abrir o app e deixa tudo pronto.</p></div>${toggle('autoUpd',G.autoUpd)}</div></section>
+  <div class="ln" style="padding:14px 0 0;border:0;margin-top:6px"><div class="tx">Atualizar automaticamente<p>Procura ao abrir o app e ao voltar para ele.</p></div>${toggle('autoUpd',G.autoUpd)}</div><p class="mut" style="font-size:.78rem">${updUltima()}</p></section>
   ${iconCard()}${u.novidades?.length?`<section class="card set"><h3>${u.estado==='atual'?'Nesta versão':'O que muda na '+esc(u.versao)}</h3><ul class="nl">${u.novidades.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></section>`:''}
   <section class="card set"><h3>Como funciona</h3><p>O app compara os arquivos dele com os do GitHub e baixa só o que mudou, conferindo cada um. Jogos, saves e capas ficam no aparelho. Se uma atualização não abrir, a anterior volta sozinha.</p></section>`}
  if(stab==='dados')b=['backup:save:Backup completo','geral:gear:Configurações gerais','legal:doc:Avisos de software livre'].map(x=>{const[a,i,n]=x.split(':');return `<button class="card ln" style="margin-bottom:9px;min-height:62px;border-top:1px solid var(--line)" data-a="${a}">${ico(i)}<span class="tx ${a==='backup'?'ac':a==='legal'?'mut':''}" style="font-size:1.05rem">${n}</span><span class="go">›</span></button>`}).join('');
@@ -328,4 +340,4 @@ document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;rel
 const rot=()=>N&&N.setOrientation(G.rotLib?'auto':'portrait');rot();
 if(N){N.setRefresh?.(0);N.setImmersive(false);N.keepOn(false)}
 const boot=load().catch(()=>{}).then(()=>render());intro(boot);Amb.start();boot.then(()=>{comeBack();if(!N)return;N.ready?.();
- if(N.updateCheck&&G.autoUpd&&navigator.onLine!==false&&Date.now()-(+localStorage.getItem('lagann.upd')||0)>36e5)setTimeout(()=>{updQuiet=true;N.updateCheck()},1500)});
+ const frio=!sessionStorage.getItem('updF');sessionStorage.setItem('updF',1);setTimeout(()=>updAuto(frio),1500)});

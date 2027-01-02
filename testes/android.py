@@ -41,6 +41,9 @@ class Page:
 adb('install', '-r', 'out/Lagann-Emulator.apk'); adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0'); adb('shell', 'settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed'); adb('logcat', '-c')
 adb('shell', 'am', 'start', '-W', '-n', PK + '/.MainActivity'); p = Page()
 ok('biblioteca abre', p.until("typeof games!=='undefined'&&!!document.querySelector('.empty')")); print('      ', p.js('navigator.userAgent')); time.sleep(2); shot('1-biblioteca')
+if '--atualizar' in sys.argv:
+    NOVA = "typeof games!=='undefined'&&fetch('motion.css').then(r=>r.text()).then(t=>!t.includes('VERSAO-DE-TESTE'))"
+    ok('automática: baixa e aplica sozinha, sem tocar em nada', p.until(NOVA, 60)); time.sleep(4)
 def importar():
     for rom in sys.argv[1:]:
         if rom.startswith('--'): continue
@@ -95,7 +98,6 @@ for nome in ('direto-teste.bin', 'copia-teste.bin'):
     if not achou: adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
 NOVO = "typeof games!=='undefined'&&fetch('motion.css').then(r=>r.text()).then(t=>!t.includes('VERSAO-DE-TESTE'))"
 if '--atualizar' in sys.argv:
-    ok('automática: atualizou sozinha ao reabrir', p.until(NOVO, 10))
     # do zero e sem internet, para desligar a automática e provar o botão
     adb('shell', 'am', 'force-stop', PK); adb('shell', 'pm', 'clear', PK); adb('shell', 'svc', 'wifi', 'disable'); adb('shell', 'svc', 'data', 'disable'); time.sleep(4)
     adb('shell', 'am', 'start', '-W', '-n', PK + '/.MainActivity'); p.connect(); p.until("typeof games!=='undefined'&&!!document.querySelector('.empty')"); p.js('G.autoUpd=false;saveG()'); importar(); time.sleep(3)
