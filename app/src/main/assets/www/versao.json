@@ -1,11 +1,9 @@
 {
- "versao": "8.2.0",
+ "versao": "8.3.0",
  "apkMinimo": 700,
  "novidades": [
-  "Novo ícone do Multi Emulator.",
-  "Menu da partida agora se chama Configurações.",
-  "Com o celular deitado, o Painel Pokémon fica no topo.",
-  "Fechar as Configurações volta direto ao jogo.",
-  "Troca entre as telas iniciais mais fluida, acompanhando o dedo."
+  "A aba Ajustes abre bem mais rápido, com os temas entrando aos poucos.",
+  "Animações que repintavam a tela sem parar foram trocadas por versões leves.",
+  "O fundo vivo descansa enquanto você rola ou arrasta a tela."
  ]
 }

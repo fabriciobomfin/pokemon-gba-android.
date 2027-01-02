@@ -1,6 +1,6 @@
 /* Multi Emulator — base compartilhada: temas, preferências, banco e utilidades */
 'use strict';
-const VERSION='8.2.0';
+const VERSION='8.3.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -202,8 +202,9 @@ let segPos={};function segs(root,one){(one?[one]:$$('[data-seg]',root)).forEach(
 const toggle=(k,on,cls='')=>`<button class="sw ${on?'on':''} ${cls}" role="switch" aria-checked="${!!on}" data-sw="${k}"><i></i></button>`;
 const select=(k,opts,v,cls='')=>`<select data-sel="${k}" class="${cls}">${opts.map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(v)?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
 /* ---------- ambientação: uma única tela leve, a 30 quadros/s, só na biblioteca ---------- */
-const Amb={c:null,p:[],on:false,start(){if(this.c)return;this.c=document.createElement('canvas');this.c.className='ambc';document.body.prepend(this.c);this.x=this.c.getContext('2d');addEventListener('resize',()=>this.size());this.size();this.set();let last=0;
-  const f=t=>{requestAnimationFrame(f);if(!this.on||document.hidden||dialogs.length||t-last<32||document.querySelector('.wipe,.pghost'))return;const d=Math.min(.06,(t-last)/1000);last=t;this.draw(d,t/1000)};requestAnimationFrame(f)},
+/* o fundo vivo para enquanto o dedo rola ou arrasta: o processador fica todo com a tela */
+const Amb={c:null,p:[],on:false,hold:-1e3,start(){if(this.c)return;this.c=document.createElement('canvas');this.c.className='ambc';document.body.prepend(this.c);this.x=this.c.getContext('2d');addEventListener('resize',()=>this.size());const calma=()=>{this.hold=performance.now()};for(const n of ['scroll','touchmove','touchstart'])addEventListener(n,calma,{passive:true,capture:true});this.size();this.set();let last=0;
+  const f=t=>{requestAnimationFrame(f);if(!this.on||document.hidden||dialogs.length||t-last<40||t-this.hold<200||document.querySelector('.wipe,.pghost'))return;const d=Math.min(.06,(t-last)/1000);last=t;this.draw(d,t/1000)};requestAnimationFrame(f)},
  size(){this.w=this.c.width=innerWidth;this.h=this.c.height=innerHeight},
  set(){if(!this.c)return;this.glows={};const m=AMB[CUR]||'dust';this.m=m;this.on=G.ambLive&&moving()&&m!=='none';this.x.clearRect(0,0,this.w,this.h);const t=theme(CUR);this.a=rgb(G.accent||t.acc);this.b=rgb(t.body[1]);
   const n={stars:64,embers:34,spiral:30,bubbles:24,snow:38,petals:20,fire:22,dust:26,rise:26,aurora:0}[m]||0;this.p=Array.from({length:n},()=>this.mk(true))},
