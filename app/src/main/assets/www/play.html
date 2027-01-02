@@ -1,8 +1,8 @@
-<!doctype html><html lang="pt-BR" style="background:#0a0d14"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Multi Emulator</title><link rel="stylesheet" href="engine/emulator.css"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="play.css"><link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="controles.css"></head>
+<!doctype html><html lang="pt-BR" style="background:#0a0d14"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Multi Emulator</title><link rel="stylesheet" href="engine/emulator.css"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="play.css"><link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="controles.css"><link rel="stylesheet" href="painel.css"></head>
 <body class="playing"><div id="body"></div><div id="scr"><div id="game"></div><div id="fx"></div></div><div id="idle" hidden><button aria-label="Continuar partida"></button><span>Pausado</span></div><i id="gx" hidden></i><i id="gy" hidden></i><div id="pad"></div>
 <div id="edit" hidden></div>
 <div id="menu" hidden></div><div id="splash"></div>
 <script>/* o app é local: evita pedidos inúteis do motor */try{Object.defineProperty(navigator,'wakeLock',{value:{request:async()=>({release:async()=>{},addEventListener(){}})}})}catch{}</script>
-<script src="fflate.js"></script><script src="lib.js"></script><script src="controles.js"></script>
+<script src="fflate.js"></script><script src="lib.js"></script><script src="controles.js"></script><script src="poke.js"></script><script src="painel.js"></script>
 <script src="engine/motor.js"></script>
 <script src="play.js"></script></body></html>

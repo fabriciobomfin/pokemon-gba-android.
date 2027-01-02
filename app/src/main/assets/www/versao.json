@@ -1,9 +1,10 @@
 {
- "versao": "7.3.0",
+ "versao": "8.0.0",
  "apkMinimo": 700,
  "novidades": [
-  "A atualização automática agora também procura quando você volta para o app, e se aplica sozinha na biblioteca.",
-  "Mostra quando foi a última verificação automática e o resultado.",
-  "No APK novo: arquivos escolhidos são lidos inteiros, mesmo que o celular informe 0 B."
+  "Painel Pokémon ao vivo para Fire Red, Leaf Green e Emerald: time, batalha, PC e Pokédex.",
+  "Em batalha, mostra o adversário e seus melhores golpes contra ele.",
+  "44 conquistas com medalhas, níveis e aviso durante o jogo.",
+  "Cartão do treinador para salvar como imagem."
  ]
 }

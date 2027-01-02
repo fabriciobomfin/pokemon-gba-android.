@@ -11,7 +11,7 @@
 .field,textarea,select{transition:border-color .2s,box-shadow .2s}.field:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--glow);outline:none}
 /* barra inferior */
 .nav{gap:0}
-.sv,.thm>button,.g{content-visibility:auto;contain-intrinsic-size:auto 230px}.sv{contain-intrinsic-size:auto 420px}.nav button{position:relative;background:none!important}.ind{position:absolute;left:5px;top:5px;bottom:5px;width:calc((100% - 10px)/3);border-radius:15px;background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 86%,#fff),var(--tint));box-shadow:0 0 22px var(--glow);transition:transform calc(.42s*var(--sp)) var(--spring)}
+.sv,.thm>button,.g{content-visibility:auto;contain-intrinsic-size:auto 230px}.sv{contain-intrinsic-size:auto 420px}.nav button{position:relative;background:none!important}.ind{position:absolute;left:5px;top:5px;bottom:5px;width:calc((100% - 10px)/4);border-radius:15px;background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 86%,#fff),var(--tint));box-shadow:0 0 22px var(--glow);transition:transform calc(.42s*var(--sp)) var(--spring)}
 .nav .ico{transition:transform calc(.35s*var(--sp)) var(--spring)}.nav .on .ico{transform:translateY(-1px) scale(1.14)}
 /* entrada das telas */
 @keyframes upin{from{opacity:0;transform:translateY(22px) scale(.985)}}@keyframes fwd{from{opacity:0;transform:translateX(34px)}}@keyframes bwd{from{opacity:0;transform:translateX(-34px)}}

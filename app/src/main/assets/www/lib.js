@@ -1,6 +1,6 @@
 /* Multi Emulator — base compartilhada: temas, preferências, banco e utilidades */
 'use strict';
-const VERSION='7.3.0';
+const VERSION='8.0.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -19,7 +19,7 @@ const P={
  list:'<path d="M4 6h16M4 12h16M4 18h16"/>', grid:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
  star:'<path d="M12 3l2.700 6 6.300.6-4.800 4.300 1.500 6.400L12 17l-5.700 3.300 1.500-6.400L3 9.600 9.300 9z"/>',
  doc:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 10h7M9 14h7M9 18h5"/>', pad:'<path d="M7 8h10a4 4 0 0 1 4 4l.5 4.500a2.200 2.200 0 0 1-4 1.300L15.500 15h-7l-2 2.800a2.200 2.200 0 0 1-4-1.300L3 12a4 4 0 0 1 4-4z"/><path d="M8 10.500v3M6.500 12h3M16 11v.1M17.500 13v.1"/>',
- rew:'<path d="M11 6l-7 6 7 6zM20 6l-7 6 7 6z"/>', vol:'<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>', mute:'<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path d="M16 9.500l5 5M21 9.500l-5 5"/>', exit:'<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>', rot:'<rect x="8" y="3" width="8" height="13" rx="2"/><path d="M4 14a8 8 0 0 0 8 6.500M12 20.500l-2.500-2M12 20.500l-2 2"/>', img:'<path d="M4 5h16v14H4z"/><path d="M4 16l5-5 4 4 3-3 4 4"/><circle cx="15.500" cy="9" r="1.300"/>', info:'<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.1"/>', left:'<path d="M15 5l-7 7 7 7"/>', x:'<path d="M5 5l14 14M19 5L5 19"/>', dots:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>', cam:'<path d="M4 7h4l2-2h4l2 2h4v12H4z"/><circle cx="12" cy="13" r="3.500"/>'
+ rew:'<path d="M11 6l-7 6 7 6zM20 6l-7 6 7 6z"/>', vol:'<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>', mute:'<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path d="M16 9.500l5 5M21 9.500l-5 5"/>', exit:'<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>', rot:'<rect x="8" y="3" width="8" height="13" rx="2"/><path d="M4 14a8 8 0 0 0 8 6.500M12 20.500l-2.500-2M12 20.500l-2 2"/>', img:'<path d="M4 5h16v14H4z"/><path d="M4 16l5-5 4 4 3-3 4 4"/><circle cx="15.500" cy="9" r="1.300"/>', info:'<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.1"/>', medal:'<path d="M8 3l4 6 4-6M5.500 3h13"/><circle cx="12" cy="15" r="6"/><path d="M12 12.500l.9 1.700 1.900.2-1.400 1.300.4 1.900-1.800-1-1.800 1 .4-1.900-1.400-1.300 1.900-.2z"/>', dex:'<rect x="4" y="3.500" width="16" height="17" rx="3"/><circle cx="9" cy="9" r="2.300"/><path d="M14 7.500h3M14 10.500h3M7.500 15h9M7.500 17.500h5"/>', left:'<path d="M15 5l-7 7 7 7"/>', x:'<path d="M5 5l14 14M19 5L5 19"/>', dots:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>', cam:'<path d="M4 7h4l2-2h4l2 2h4v12H4z"/><circle cx="12" cy="13" r="3.500"/>'
 };
 const ico=(n,c='')=>`<svg class="ico ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 
@@ -85,7 +85,7 @@ const theme=id=>THEMES.find(t=>t.id===id)||THEMES[THEMES.length-1];
 
 /* ---------- preferências ---------- */
 const G_DEF={theme:'lagann',accent:'',material:'',tex:'completa',finish:'acetinado',density:'conf',ambient:true,bootAnim:true,uiAnim:true,myThemes:[],
- anim:'full',animSpeed:1,ambLive:true,ripple:true,uiVib:true,uiSnd:false,back:'menu',tap:'resume',rotLib:true,swipe:true,startView:'jogos',autoUpd:true,hz60:true,dOrient:'auto',dDesign:'disco',dSize:100,dOpa:85,dSpeed:1,dResume:5,cols:2,showDate:true,showTag:true,showName:true,shape:'round',showLast:true,showRecent:true,filter:'all',sort:'recent',view:'grid',defVol:75,defVib:true,defSram:5,autoBk:true,protect:true,contrast:false,bigText:false};
+ anim:'full',animSpeed:1,ambLive:true,ripple:true,uiVib:true,uiSnd:false,back:'menu',tap:'resume',rotLib:true,swipe:true,startView:'jogos',autoUpd:true,hz60:true,dOrient:'auto',dDesign:'disco',dSize:100,dOpa:85,dSpeed:1,dResume:5,cols:2,showDate:true,showTag:true,showName:true,shape:'round',showLast:true,showRecent:true,filter:'all',sort:'recent',view:'grid',defVol:75,defVib:true,defSram:5,autoBk:true,protect:true,contrast:false,bigText:false,medOn:true,med:{},streak:null};
 let G; try{G={...G_DEF,...JSON.parse(localStorage.getItem('lagann')||'{}')}}catch{G={...G_DEF}}
 const saveG=()=>{try{localStorage.setItem('lagann',JSON.stringify(G))}catch{}};
 

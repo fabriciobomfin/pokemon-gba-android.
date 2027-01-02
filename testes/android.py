@@ -96,6 +96,8 @@ for nome in ('direto-teste.bin', 'copia-teste.bin'):
     p.until('window._r', 20); r = p.js('window._r')
     ok(f'seletor de arquivos: {nome} chega inteiro', r == f'{nome},{len(conteudo)},{len(conteudo)},{1000 % 256}' or [achou, r])
     if not achou: adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
+p.until("typeof games!=='undefined'"); p.js("void go('medalhas')"); ok('conquistas: tela abre com medalhas ganhas', p.until("document.querySelectorAll('.md').length>8&&document.querySelectorAll('.md.on').length>0", 20)); time.sleep(2); shot('7-medalhas'); p.js("void go('jogos')")
+ok('base do painel carrega', p.js("PK.data().then(d=>d.sp.filter(Boolean).length)") == 386)
 NOVO = "typeof games!=='undefined'&&fetch('motion.css').then(r=>r.text()).then(t=>!t.includes('VERSAO-DE-TESTE'))"
 if '--atualizar' in sys.argv:
     # do zero e sem internet, para desligar a automática e provar o botão
