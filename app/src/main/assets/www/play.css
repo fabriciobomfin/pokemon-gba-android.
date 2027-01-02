@@ -17,6 +17,9 @@ body.playing{overflow:hidden;position:fixed;inset:0;background:#000;touch-action
 #menu{position:absolute;inset:0;z-index:10;background:linear-gradient(200deg,var(--tint),transparent 230px),var(--bg);display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 14px 0;animation:fd .15s}#menu[hidden]{display:none}
 .mh{display:flex;align-items:center;gap:12px;padding-bottom:9px;border-bottom:1px solid var(--line);margin-bottom:9px}.mh h1{font-size:1.4rem}.mh span{flex:1;text-align:center;color:var(--acc);font-size:.98rem}
 .mc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mc .big{grid-row:1/3;height:100%}.mc .btn{min-height:44px;padding:9px 8px;white-space:nowrap;font-size:.96rem}.mi{font-size:.86rem;color:var(--mut);margin:9px 0}
+.mc [data-m=lib]{grid-column:1/-1}
+/* deitado: o painel Pokémon fica no cabeçalho, ao lado do fechar */
+.land .mh span{flex:none;margin-right:auto}.land .mh h1{white-space:nowrap}.land .mh .pkb{width:auto;min-width:0;margin:0;min-height:48px;padding:3px 12px 3px 8px}.land .mh .pkb .ic{width:31px;height:31px}.land .mh .pkb .tx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mt{margin:9px 0 0;padding-bottom:9px}.mt>button{border-radius:11px;height:40px;padding:0 13px}
 .mp{flex:1;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;padding:0 4px calc(20px + env(safe-area-inset-bottom));min-height:0}.mp .ln{padding:12px 2px;border-top:0;border-bottom:1px solid var(--line)}.mp .ln.col{display:block}.mp .ln.col>div:first-child{display:flex;justify-content:space-between}.mp .set{background:var(--surf)}.mp .wrap{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0}.mp .wrap .btn{width:auto}
 .seg{display:flex;gap:6px;margin:11px 0}.seg button{flex:1;height:42px;border-radius:11px;background:var(--inset);border:1px solid var(--line)}.seg button.on{background:var(--acc);color:var(--on)}

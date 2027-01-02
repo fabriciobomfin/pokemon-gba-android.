@@ -118,29 +118,43 @@ function vLegal(){return `${back('Créditos e licenças')}<div class="legal"><p>
 
 /* ---------- Conquistas ---------- */
 const RANK=['Novato','Aprendiz','Explorador','Aventureiro','Veterano','Mestre','Lenda'];let medL={};
+const medCache={};
+async function medRead(g,D){const s=await DB.get('srams',g.id),k=[g.last||0,g.sessions||0,s?.at||0].join('|'),c=medCache[g.id];if(c?.k===k)return c.r;const r=await readSaved(g,D,true);medCache[g.id]={k,r};return r}
+/* deixa a aba Medalhas pronta enquanto nada acontece */
+const medWarm=()=>(window.requestIdleCallback||setTimeout)(async()=>{try{const pk=games.filter(g=>PK.kind(g.code)&&!g.missing);if(pk.length){const D=await PK.data();for(const g of pk)await medRead(g,D)}}catch(e){console.warn(e)}});
 const panelFor=(g,at)=>openPanel({game:g,at,read:D=>readSaved(g,D)});
 async function vMedalhas(){medL={};const A=medList(MED_APP,appStats(games),G.med||{}),pk=games.filter(g=>PK.kind(g.code)),D=pk.length?await PK.data():null,secs=[];
- for(const g of pk){let r=null;try{r=await readSaved(g,D,true)}catch(e){console.warn(e)}secs.push([g,medList(MED_PK,r,g.med||{})])}
+ for(const g of pk){let r=null;try{r=await medRead(g,D)}catch(e){console.warn(e)}secs.push([g,medList(MED_PK,r,g.med||{})])}
  const all=[...A,...secs.flatMap(s=>s[1])],on=all.filter(e=>e.on),pts=on.reduce((a,e)=>a+TIER[e.m.tier][1],0),lv=Math.floor(Math.sqrt(pts/25))+1,a=25*(lv-1)**2,b=25*lv**2,p=(pts-a)/(b-a),c=2*Math.PI*40;
  const grid=(l,key)=>{medL[key]=l;const op=more.has('m'+key),s=op?l:l.slice(0,9);return `<div class="mds" data-mk="${key}">${s.map((e,i)=>medHTML(e.m,e.on,e.v,Math.min(i,12))).join('')}${l.length>9?`<button class="btn more" data-a="medmais" data-k="${key}">${op?'Ver menos':`Ver todas as ${l.length}`}</button>`:''}</div>`},cnt=l=>`${l.filter(e=>e.on).length} de ${l.length}`;
  return `${head()}<section class="card ahead"><div class="lvl"><svg viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="40"/><circle cx="46" cy="46" r="40" stroke-dasharray="${c}" style="--o:${c};stroke-dashoffset:${c*(1-p)}"/></svg><div style="text-align:center"><small>NÍVEL</small><br><b>${lv}</b></div></div><div><h2>${RANK[Math.min(RANK.length-1,Math.floor((lv-1)/2))]}</h2><p>${on.length} de ${all.length} medalhas · ${pts} pontos</p><p>Faltam ${b-pts} para o nível ${lv+1}</p></div></section>
  ${secs.map(([g,l],i)=>`<div class="asec">${cover(g)}<h2>${esc(g.name)}</h2><span>${cnt(l)}</span><button class="sqb" data-a="painel" data-g="${g.id}" aria-label="Painel Pokémon">${ico('dex')}</button></div>${grid(l,'g'+i)}`).join('')}
  <div class="asec"><h2>Multi Emulator</h2><span>${cnt(A)}</span></div>${grid(A,'app')}`}
 /* procura conquistas do progresso que já existe; só relê um jogo quando ele mudou */
-async function scanMedals(){let n=[];try{n=await awardApp(games);for(const g of games){if(g.sys!=='gba'||g.missing)continue;if(!g.code){const rom=await DB.get('roms',g.id);if(!rom)continue;g.code=await PK.code(rom);await DB.editGame(g.id,x=>{x.code=g.code})}if(!PK.kind(g.code))continue;const sr=await DB.get('srams',g.id),k=(g.last||0)+'|'+(sr?.at||0)+'|1';if(g.medAt===k)continue;const r=await readSaved(g,await PK.data());if(r)n.push(...await awardPk(g,r));g.medAt=k;await DB.editGame(g.id,x=>{x.medAt=k})}}catch(e){console.warn('conquistas',e)}if(n.length){celebrate(n);if(view==='medalhas'&&!dialogs.length)render(true)}}
+async function scanMedals(){let n=[];try{n=await awardApp(games);for(const g of games){if(g.sys!=='gba'||g.missing)continue;if(!g.code){const rom=await DB.get('roms',g.id);if(!rom)continue;g.code=await PK.code(rom);await DB.editGame(g.id,x=>{x.code=g.code})}if(!PK.kind(g.code))continue;const sr=await DB.get('srams',g.id),k=(g.last||0)+'|'+(sr?.at||0)+'|1';if(g.medAt===k)continue;const r=await readSaved(g,await PK.data());if(r)n.push(...await awardPk(g,r));g.medAt=k;await DB.editGame(g.id,x=>{x.medAt=k})}}catch(e){console.warn('conquistas',e)}medWarm();if(n.length){celebrate(n);if(view==='medalhas'&&!dialogs.length)render(true)}}
 
 /* ---------- navegação ---------- */
 const TABV=['jogos','saves','medalhas','ajustes'];
 $('#nav').innerHTML=`<i class="ind"></i>`+[['jogos','books','Jogos'],['saves','save','Saves'],['medalhas','medal','Medalhas'],['ajustes','sliders','Ajustes']].map(([k,i,n])=>`<button data-a="ir" data-k="${k}">${ico(i)}<span>${n}</span></button>`).join('');
 let depth=v=>TABV.indexOf(v)<0?3:TABV.indexOf(v),prevV=view;
-let first=true;async function render(keep){
+/* a tela antiga sai enquanto a nova entra, como páginas lado a lado. Só transform: não recalcula a tela */
+let first=true,rseq=0,dragX=0;const SLIDE='cubic-bezier(.22,.82,.22,1)';
+const page=()=>[...app.children].filter(e=>!e.matches('.top'));
+function slideOut(dir,y,old){$$('.pghost').forEach(e=>e.remove());const g=document.createElement('div');g.className='pghost';g.setAttribute('aria-hidden','true');g.inert=true;const b=document.createElement('div');b.style.transform=`translateY(${-y}px)`;b.append(...app.childNodes);g.append(b);app.after(g);
+ const done=()=>{g.remove();old.forEach(URL.revokeObjectURL)},W=innerWidth,a=$$(':scope>:not(.top)',b);$('.top',b)?.style.setProperty('visibility','hidden');
+ g.animate([{transform:`translate3d(${dragX}px,0,0)`,opacity:1},{transform:`translate3d(${-dir*W}px,0,0)`,opacity:.4}],{duration:T(340),easing:SLIDE,fill:'forwards'}).finished.then(done,done);setTimeout(done,T(340)+400);
+ for(const e of a)e.style.transform=''}
+function slideIn(dir){for(const e of page())e.animate([{transform:`translate3d(${dir*innerWidth+dragX}px,0,0)`},{transform:'none'}],{duration:T(340),easing:SLIDE,fill:'backwards'})}
+async function render(keep){const seq=++rseq;
  const y=scrollY,old=urls;urls=[];let h;
  try{h=view==='saves'?await vSaves():view==='medalhas'?await vMedalhas():{jogos:vJogos,ajustes:vAjustes,geral:vGeral,legal:vLegal}[view]()}catch(e){h=`${head()}<div class="card empty"><h2>Não foi possível abrir os dados</h2><p class="mut">${esc(e.message)}</p></div>`}
- app.innerHTML=h;old.forEach(URL.revokeObjectURL);
- app.classList.remove('in','up','fwd','bwd');if(!keep&&moving()){app.offsetWidth;app.classList.add('in',first?'up':depth(view)>=depth(prevV)?'fwd':'bwd');first=false;$$('.g,.thm>button,.sv,.grp,.set',app).slice(0,14).forEach((e,i)=>e.style.setProperty('--i',i));if(view==='jogos'){const x0=$('.g')?.offsetLeft,y0=$('.g')?.offsetTop;$$('.g',app).slice(0,24).forEach(e=>e.style.setProperty('--i',Math.round((e.offsetLeft-x0)/110+(e.offsetTop-y0)/130)))}}prevV=view;
+ if(seq!==rseq){urls.push(...old);return}
+ const pager=!keep&&!first&&moving()&&view!==prevV&&TABV.includes(view)&&TABV.includes(prevV),dir=depth(view)>depth(prevV)?1:-1;
+ if(pager)slideOut(dir,y,old);app.innerHTML=h;if(!pager)old.forEach(URL.revokeObjectURL);
+ app.classList.remove('in','up','fwd','bwd');if(!keep&&!pager&&moving()){app.offsetWidth;app.classList.add('in',first?'up':depth(view)>=depth(prevV)?'fwd':'bwd');first=false;$$('.g,.thm>button,.sv,.grp,.set',app).slice(0,14).forEach((e,i)=>e.style.setProperty('--i',i));if(view==='jogos'){const x0=$('.g')?.offsetLeft,y0=$('.g')?.offsetTop;$$('.g',app).slice(0,24).forEach(e=>e.style.setProperty('--i',Math.round((e.offsetLeft-x0)/110+(e.offsetTop-y0)/130)))}}prevV=view;
  const nv=TABV.includes(view)?view:'ajustes';$('.ind').style.transform=`translateX(${TABV.indexOf(nv)*100}%)`;
  $$('#nav button').forEach(b=>{const on=b.dataset.k===nv;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
- segs(app);$$('input[type=range]',app).forEach(fillRange);$$('.gal',app).forEach(g=>{const o=$('.on',g);if(o)g.scrollLeft=o.offsetLeft-g.clientWidth/2+o.offsetWidth/2});scrollTo(0,keep?y:0);if(!keep)reveal();sessionStorage.setItem('v',nv)}
+ segs(app);$$('input[type=range]',app).forEach(fillRange);$$('.gal',app).forEach(g=>{const o=$('.on',g);if(o)g.scrollLeft=o.offsetLeft-g.clientWidth/2+o.offsetWidth/2});scrollTo(0,keep?y:0);if(pager)slideIn(dir);dragX=0;if(!keep&&!pager)reveal();else if(pager)io?.disconnect();sessionStorage.setItem('v',nv)}
 const go=v=>{view=v;return render()};
 window.lagannBack=()=>{if(dialogs.length){const d=dialogs.at(-1);d.ask?d.ask():d.close();return true}if(panelBack())return true;if(view==='geral'||view==='legal'){go('ajustes');return true}if(view!=='jogos'){go('jogos');return true}return false};
 /* a capa voa para o centro e vira a abertura do console */
@@ -153,7 +167,12 @@ async function play(id,state,el){const g=games.find(x=>x.id===id);if(!g||leaving
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 /* deslizar para os lados troca de aba */
 let sw=null;app.addEventListener('touchstart',e=>{const t=e.touches[0];sw=G.swipe&&e.touches.length===1&&TABV.includes(view)&&!e.target.closest('.hs,input,select,textarea')&&t.clientX>34&&t.clientX<innerWidth-34?[t.clientX,t.clientY]:null},{passive:true});
-app.addEventListener('touchend',e=>{if(!sw)return;const t=e.changedTouches[0],dx=t.clientX-sw[0],dy=t.clientY-sw[1];sw=null;if(Math.abs(dx)<80||Math.abs(dx)<2.2*Math.abs(dy))return;const n=TABV[TABV.indexOf(view)+(dx<0?1:-1)];if(n){tick();go(n)}});
+const nextTab=dx=>TABV[TABV.indexOf(view)+(dx<0?1:-1)];
+app.addEventListener('touchmove',e=>{if(!sw||!moving())return;const t=e.touches[0],dx=t.clientX-sw[0],dy=t.clientY-sw[1];if(!sw[2]){if(Math.abs(dy)>14)return void(sw=null);if(Math.abs(dx)<14||Math.abs(dx)<1.8*Math.abs(dy))return;sw[2]=1}
+ dragX=dx*(nextTab(dx)?.5:.15);for(const c of page())c.style.transform=`translate3d(${dragX}px,0,0)`},{passive:true});
+const dragBack=()=>{if(!dragX)return;for(const c of page()){c.style.transform='';c.animate([{transform:`translate3d(${dragX}px,0,0)`},{transform:'none'}],{duration:T(260),easing:SLIDE})}dragX=0};
+app.addEventListener('touchcancel',()=>{sw=null;dragBack()});
+app.addEventListener('touchend',e=>{if(!sw)return;const t=e.changedTouches[0],dx=t.clientX-sw[0],dy=t.clientY-sw[1],drag=sw[2];sw=null;const n=nextTab(dx);if(Math.abs(dx)<(drag?64:80)||Math.abs(dx)<(drag?1.2:2.2)*Math.abs(dy)||!n)return dragBack();tick();go(n)});
 /* segurar uma capa abre o menu rápido */
 let lp=null,lpFired=0;app.addEventListener('pointerdown',e=>{const g=e.target.closest('.g');if(!g||!e.target.closest('.cvb'))return;lp={x:e.clientX,y:e.clientY,t:setTimeout(()=>{lpFired=Date.now();lp=null;tick(1.5);quick(g.dataset.game)},480)}});
 for(const n of ['pointerup','pointercancel','pointermove'])app.addEventListener(n,e=>{if(lp&&(n!=='pointermove'||Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>9)){clearTimeout(lp.t);lp=null}});

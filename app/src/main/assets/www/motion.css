@@ -9,6 +9,7 @@
 .riph{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:2}.rip{position:absolute;border-radius:50%;background:radial-gradient(circle,#ffffff55,#ffffff18 60%,transparent 70%);animation:rip .6s ease-out both}
 @keyframes rip{from{transform:scale(.05);opacity:1}to{transform:scale(1);opacity:0}}
 .field,textarea,select{transition:border-color .2s,box-shadow .2s}.field:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--glow);outline:none}
+.pghost{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none}.pghost>div{max-width:760px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 118px max(18px,env(safe-area-inset-left))}.pghost *{animation:none!important;transition:none!important}.pghost .games{content-visibility:visible}
 /* barra inferior */
 .nav{gap:0}
 .sv,.thm>button,.g{content-visibility:auto;contain-intrinsic-size:auto 230px}.sv{contain-intrinsic-size:auto 420px}.nav button{position:relative;background:none!important}.ind{position:absolute;left:5px;top:5px;bottom:5px;width:calc((100% - 10px)/4);border-radius:15px;background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 86%,#fff),var(--tint));box-shadow:0 0 22px var(--glow);transition:transform calc(.42s*var(--sp)) var(--spring)}

@@ -1,10 +1,10 @@
 {
- "versao": "8.0.0",
+ "versao": "8.1.0",
  "apkMinimo": 700,
  "novidades": [
-  "Painel Pokémon ao vivo para Fire Red, Leaf Green e Emerald: time, batalha, PC e Pokédex.",
-  "Em batalha, mostra o adversário e seus melhores golpes contra ele.",
-  "44 conquistas com medalhas, níveis e aviso durante o jogo.",
-  "Cartão do treinador para salvar como imagem."
+  "Menu da partida agora se chama Configurações.",
+  "Com o celular deitado, o Painel Pokémon fica no topo.",
+  "Fechar as Configurações volta direto ao jogo.",
+  "Troca entre as telas iniciais mais fluida, acompanhando o dedo."
  ]
 }
