@@ -1,6 +1,6 @@
 /* Multi Emulator — base compartilhada: temas, preferências, banco e utilidades */
 'use strict';
-const VERSION='8.1.0';
+const VERSION='8.2.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
