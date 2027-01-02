@@ -70,6 +70,29 @@ for sy, name in (('gba', 'GBA'), ('nds', 'DS')):
 p.js("void play(games.find(g=>g.sys=='gba').id,'resume')"); p.until("typeof ready!=='undefined'&&ready", 60); time.sleep(6)
 adb('shell', 'input', 'keyevent', '3'); time.sleep(3); adb('shell', 'am', 'force-stop', PK); adb('shell', 'am', 'start', '-W', '-n', PK + '/.MainActivity'); p.connect()
 ok('saves sobrevivem ao fechar o app à força', p.until("typeof games!=='undefined'&&games.length===2&&DB.keys('srams').then(k=>k.length>0)", 30))
+# escolher um arquivo de verdade no seletor do Android: direto e passando pela cópia conferida
+import re
+def toque_no_texto(t):
+    for tentativa in range(12):
+        adb('shell', 'uiautomator', 'dump', '/sdcard/tela.xml'); x = adb('shell', 'cat', '/sdcard/tela.xml')
+        m = re.search(r'text="' + re.escape(t) + r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+        if m:
+            a, b, c, d = map(int, m.groups()); adb('shell', 'input', 'tap', str((a + c) // 2), str((b + d) // 2)); return True
+        if tentativa == 3:  # não está em Recentes: abre o menu de pastas e entra em Downloads
+            r = re.search(r'content-desc="Show roots"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+            if r:
+                a, b, c, d = map(int, r.groups()); adb('shell', 'input', 'tap', str((a + c) // 2), str((b + d) // 2)); time.sleep(2); toque_no_texto('Downloads')
+        time.sleep(1.5)
+    return False
+conteudo = bytes(range(256)) * 400
+for nome in ('direto-teste.bin', 'copia-teste.bin'):
+    pathlib.Path('/tmp/' + nome).write_bytes(conteudo); adb('push', '/tmp/' + nome, '/sdcard/Download/' + nome)
+    adb('shell', 'am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', 'file:///sdcard/Download/' + nome); time.sleep(3)
+    p.n += 1; p.ws.send(json.dumps({'id': p.n, 'method': 'Runtime.evaluate', 'params': {'userGesture': True, 'expression': "window._r=null;pick('').then(async f=>{if(!f.length)return _r='vazio';const u=new Uint8Array(await f[0].arrayBuffer());_r=[f[0].name,f[0].size,u.length,u[1000]].join()}).catch(e=>_r=String(e));1"}}))
+    time.sleep(3); achou = toque_no_texto(nome); shot('6-' + nome.split('-')[0])
+    p.until('window._r', 20); r = p.js('window._r')
+    ok(f'seletor de arquivos: {nome} chega inteiro', r == f'{nome},{len(conteudo)},{len(conteudo)},{1000 % 256}' or [achou, r])
+    if not achou: adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
 NOVO = "typeof games!=='undefined'&&fetch('motion.css').then(r=>r.text()).then(t=>!t.includes('VERSAO-DE-TESTE'))"
 if '--atualizar' in sys.argv:
     ok('automática: atualizou sozinha ao reabrir', p.until(NOVO, 10))

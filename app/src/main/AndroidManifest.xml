@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.fabricio.lagann" android:versionCode="720" android:versionName="7.2.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.fabricio.lagann" android:versionCode="730" android:versionName="7.2.2">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
     <!-- INTERNET: só para buscar atualizações no GitHub. Jogos, saves e capas nunca saem do aparelho -->
     <uses-permission android:name="android.permission.INTERNET"/>
@@ -11,5 +11,6 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection|touchscreen">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
+        <provider android:name=".Copias" android:authorities="com.fabricio.lagann.copias" android:exported="false"/>
     </application>
 </manifest>

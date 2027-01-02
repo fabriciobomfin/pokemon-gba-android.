@@ -185,8 +185,10 @@ public class MainActivity extends Activity {
                     for (int i = 0; i < out.length; i++) out[i] = c.getItemAt(i).getUri();
                 } else if (data.getData() != null) out = new Uri[]{data.getData()};
             }
-            picker.onReceiveValue(out);
+            final ValueCallback<Uri[]> cb = picker;
             picker = null;
+            if (out == null) cb.onReceiveValue(null);
+            else conferirEscolhidos(out, cb);
         }
         if (req == SAVE) {
             if (res != RESULT_OK || data == null || data.getData() == null) { temp.delete(); js("lagannSaved(false)"); return; }
@@ -208,6 +210,15 @@ public class MainActivity extends Activity {
                 ui.post(new Runnable() { public void run() { js("lagannSaved(" + r + ")"); } });
             } }).start();
         }
+    }
+
+    private void conferirEscolhidos(final Uri[] lista, final ValueCallback<Uri[]> cb) {
+        final boolean teste = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        new Thread(new Runnable() { public void run() {
+            Copias.limpar(MainActivity.this);
+            for (int i = 0; i < lista.length; i++) lista[i] = Copias.conferir(MainActivity.this, lista[i], i, teste);
+            ui.post(new Runnable() { public void run() { cb.onReceiveValue(lista); } });
+        } }).start();
     }
 
     // ---------- ponte chamada pelo JavaScript ----------
