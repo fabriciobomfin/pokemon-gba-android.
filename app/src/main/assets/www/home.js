@@ -198,8 +198,10 @@ async function exportBackup(only){
  const z=await new Promise((r,j)=>fflate.zip(files,{level:1},(e,d)=>e?j(e):r(d)));
  await saveFile(`Multi Emulator backup ${only?gs[0].name+' ':''}${fDate(Date.now()).replace(/\//g,'-')}.zip`,z,'application/zip')}
 async function restoreBackup(file){
- const f=file||(await pick(''))[0];if(!f)return;toast('Lendo backup…');await sleep(30);let z;
- try{z=fflate.unzipSync(new Uint8Array(await f.arrayBuffer()))}catch{return toast('Esse arquivo não é um ZIP válido.')}
+ const f=file||(await pick(''))[0];if(!f)return;toast('Lendo backup…');await sleep(30);let z,u;
+ try{u=new Uint8Array(await f.arrayBuffer())}catch{return dialog(`<h2>Não consegui ler o arquivo</h2><p>O celular não entregou o conteúdo. Baixe ou copie o backup de novo e tente outra vez.</p><button class="btn" data-close>Entendi</button>`)}
+ if(!u.length)return dialog(`<h2>Arquivo vazio (0 B)</h2><p>"${esc(f.name)}" chegou sem nada dentro, então não há saves para restaurar. Baixe ou copie o backup de novo e escolha o arquivo novo.</p><button class="btn" data-close>Entendi</button>`);
+ try{z=fflate.unzipSync(u)}catch{return toast('Esse arquivo não é um ZIP válido.')}
  let m;try{m=JSON.parse(fflate.strFromU8(z['manifest.json']))}catch{}
  if(m?.format==='fire-game-full')return oldBackup(z,m,f);if(!m||m.app!=='lagann6')return foreign(z);
  if(!await confirmBox('Restaurar backup?',`${m.games.length} jogo(s) e ${m.states.length} ponto(s). Os saves do cartucho e as configurações presentes no backup substituem os atuais. Pontos de save existentes são preservados.`,'Restaurar'))return;
@@ -220,7 +222,8 @@ async function oldBackup(z,m,file,auto){const J=k=>{try{return JSON.parse(fflate
  const ok=[...ids].filter(h=>map[h]&&(!auto||auto.includes(h))),miss=[...ids].filter(h=>!map[h]);
  if(auto){if(!ok.length)return''}
  else if(!miss.length){if(!await confirmBox('Restaurar backup do Lagann antigo?',`${ok.length} jogo(s) reconhecido(s): ${ok.map(h=>map[h].name).join(', ')}. O save do cartucho atual será substituído pelo do backup.`,'Restaurar'))return}
- else{const picked=await dialog(`<h2>Restaurar backup</h2><p>${ok.length?`Reconhecidos: ${esc(ok.map(h=>map[h].name).join(', '))}. `:''}O backup não leva os jogos. Deixe como está e importe o jogo depois (o save entra sozinho), ou escolha um jogo que você já importou.</p>${miss.map((h,i)=>`<div><small class="mut">${esc(info(h).name)}</small>${select('m'+i,[['','Restaurar quando eu importar'],...games.filter(g=>!g.missing&&g.sys===info(h).sys).map(g=>[g.id,g.name])],'')}</div>`).join('')}<button class="btn acc" data-y>Restaurar</button><button class="btn" data-close>Cancelar</button>`,(d,c)=>{$('[data-y]',d).onclick=()=>c(miss.map((h,i)=>$(`[data-sel=m${i}]`,d).value))}).result;
+ else{const KEY=[/fire|red|vermelh/,/emerald|esmeralda|\bemr\b/,/plat/],used=new Set(ok.map(h=>map[h].id)),guess=h=>{const k=KEY.find(r=>r.test(info(h).name.toLowerCase()));const l=k?games.filter(g=>!g.missing&&g.sys===info(h).sys&&!used.has(g.id)&&k.test(g.name.toLowerCase())):[];if(l.length!==1)return'';used.add(l[0].id);return l[0].id};
+  const picked=await dialog(`<h2>Restaurar backup</h2><p>${ok.length?`Reconhecidos: ${esc(ok.map(h=>map[h].name).join(', '))}. `:''}O backup não leva os jogos. Em cada um, escolha o jogo que você já importou. Se ainda não importou, deixe como está e o save entra sozinho depois.</p>${miss.map((h,i)=>`<div><small class="mut">${esc(info(h).name)}</small>${select('m'+i,[['','Restaurar quando eu importar'],...games.filter(g=>!g.missing&&g.sys===info(h).sys).map(g=>[g.id,g.name])],guess(h))}</div>`).join('')}<button class="btn acc" data-y>Restaurar</button><button class="btn" data-close>Cancelar</button>`,(d,c)=>{$('[data-y]',d).onclick=()=>c(miss.map((h,i)=>$(`[data-sel=m${i}]`,d).value))}).result;
   if(!Array.isArray(picked))return;picked.forEach((id,i)=>{const g=games.find(g=>g.id===id);if(g){map[miss[i]]=g;manual.add(miss[i]);ok.push(miss[i])}})}
  let np=0;const seen=new Set((await DB.states()).map(s=>s.game+s.at));
  for(const h of ok){const g=map[h],f=Object.entries(carts[h]||{}).filter(([k,v])=>/\.(srm|sav|dsv)$/i.test(k)&&v).map(([k,v])=>b64(v)).filter(u=>u.some(x=>x!==255&&x!==0)).sort((a,b)=>b.length-a.length)[0];if(f)await setSram(g.id,f);

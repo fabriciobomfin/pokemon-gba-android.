@@ -1,9 +1,8 @@
 {
- "versao": "7.2.1",
+ "versao": "7.2.2",
  "apkMinimo": 700,
  "novidades": [
-  "Backup do app antigo: dá para restaurar mesmo sem os jogos importados. O save entra sozinho quando você importar o jogo.",
-  "Se o arquivo do jogo for outro, você escolhe em qual jogo colocar o save.",
-  "O botão Importar também aceita o ZIP de backup."
+  "Avisa quando o backup escolhido está vazio (0 B).",
+  "Ao restaurar o backup antigo, já sugere o jogo importado com o mesmo nome."
  ]
 }
