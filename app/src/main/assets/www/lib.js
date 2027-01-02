@@ -1,6 +1,6 @@
 /* Multi Emulator — base compartilhada: temas, preferências, banco e utilidades */
 'use strict';
-const VERSION='7.2.0';
+const VERSION='7.2.1';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -188,7 +188,7 @@ const gun=u=>fflate.gunzipSync(u);
 const stripDsv=u=>{if(u.length>122&&new TextDecoder('latin1').decode(u.subarray(u.length-16))==='|-DESMUME SAVE-|')return u.subarray(0,u.length-122);return u};
 async function setSram(id,data){const old=await DB.get('srams',id);if(old)await DB.put('srams',old,id+'|antes');await DB.put('srams',{data,at:Date.now()},id)}
 async function exportSram(g){const s=await DB.get('srams',g.id);if(!s)return toast('Este jogo ainda não tem save de cartucho.');await saveFile(g.name+'.sav',stripDsv(s.data))}
-async function importSram(g){const [f]=await pick('');if(!f)return false;if(f.size>9e6||f.size<128){toast('Esse arquivo não parece um save de cartucho.');return false}
+async function importSram(g){const [f]=await pick('');if(!f)return false;if(/\.zip$/i.test(f.name)){if(typeof restoreBackup!=='function'){toast('Backup completo se restaura em Ajustes, Dados.');return false}await restoreBackup(f);return false}if(f.size>9e6||f.size<128){toast('Esse arquivo não parece um save de cartucho.');return false}
  if(!await confirmBox('Importar save?',`O progresso do cartucho de "${g.name}" será substituído por "${f.name}". O ponto de retomada atual será guardado em Outros pontos.`,'Importar'))return false;
  await setSram(g.id,new Uint8Array(await f.arrayBuffer()));for(const s of await DB.states(g.id))if(s.kind==='resume'){s.kind='quick';s.label='Retomada antes de importar';await DB.put('states',s)}
  toast('Save importado.');return true}

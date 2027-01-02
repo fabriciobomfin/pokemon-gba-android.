@@ -177,14 +177,16 @@ async function addRom(name,buf){
  await DB.put('games',{id,sys,name:name.replace(/^.*[\\/]/,'').replace(/\.[^.]+$/,''),size:u.length,added:Date.now(),time:0});return 1}
 const hexd=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 async function importRoms(){
- const fs=await pick('',true);if(!fs.length)return;let ok=0,dup=0,bad=[];
+ const fs=await pick('',true);if(!fs.length)return;let ok=0,dup=0,bad=[],bk;
  for(const f of fs){toast(`Importando ${f.name}…`);await sleep(30);
   try{let n=0;if(/\.zip$/i.test(f.name)){const z=fflate.unzipSync(new Uint8Array(await f.arrayBuffer()),{filter:e=>/\.(gba|agb|nds)$/i.test(e.name)});
-    for(const k in z){n=await addRom(k,z[k].slice().buffer);n===1?ok++:n===2&&dup++}if(!Object.keys(z).length)bad.push(f.name)}
+    for(const k in z){n=await addRom(k,z[k].slice().buffer);n===1?ok++:n===2&&dup++}if(!Object.keys(z).length){if(isBackup(new Uint8Array(await f.arrayBuffer())))bk=f;else bad.push(f.name)}}
    else{n=await addRom(f.name,await f.arrayBuffer());n===1?ok++:n===2?dup++:bad.push(f.name)}
   }catch(e){bad.push(f.name+(e.name==='QuotaExceededError'?' (sem espaço)':''))}}
  await load();filter='all';q='';await go('jogos');
- toast(bad.length?`Não importado: ${bad.join(', ')}. Use .gba, .nds ou .zip.`:ok?`${ok} ${ok>1?'jogos importados':'jogo importado'}.`:dup?'Esse jogo já está na biblioteca.':'Nada importado.')}
+ const back=await pendingBackup();if(bk&&!bad.length&&!ok)return restoreBackup(bk);
+ toast(bad.length?`Não importado: ${bad.join(', ')}. Use .gba, .nds ou .zip.`:ok?`${ok} ${ok>1?'jogos importados':'jogo importado'}.`:dup?'Esse jogo já está na biblioteca.':'Nada importado.');if(back)toast(back);if(bk)await restoreBackup(bk)}
+function isBackup(u){let yes=false;try{fflate.unzipSync(u,{filter:e=>{if(e.name==='manifest.json'||/\.(sav|srm|dsv)$/i.test(e.name))yes=true;return false}})}catch{}return yes}
 
 /* ---------- backup ---------- */
 async function exportBackup(only){
@@ -195,11 +197,11 @@ async function exportBackup(only){
  files['manifest.json']=fflate.strToU8(JSON.stringify(man));
  const z=await new Promise((r,j)=>fflate.zip(files,{level:1},(e,d)=>e?j(e):r(d)));
  await saveFile(`Multi Emulator backup ${only?gs[0].name+' ':''}${fDate(Date.now()).replace(/\//g,'-')}.zip`,z,'application/zip')}
-async function restoreBackup(){
- const [f]=await pick('');if(!f)return;toast('Lendo backup…');await sleep(30);let z;
+async function restoreBackup(file){
+ const f=file||(await pick(''))[0];if(!f)return;toast('Lendo backup…');await sleep(30);let z;
  try{z=fflate.unzipSync(new Uint8Array(await f.arrayBuffer()))}catch{return toast('Esse arquivo não é um ZIP válido.')}
  let m;try{m=JSON.parse(fflate.strFromU8(z['manifest.json']))}catch{}
- if(m?.format==='fire-game-full')return oldBackup(z,m);if(!m||m.app!=='lagann6')return foreign(z);
+ if(m?.format==='fire-game-full')return oldBackup(z,m,f);if(!m||m.app!=='lagann6')return foreign(z);
  if(!await confirmBox('Restaurar backup?',`${m.games.length} jogo(s) e ${m.states.length} ponto(s). Os saves do cartucho e as configurações presentes no backup substituem os atuais. Pontos de save existentes são preservados.`,'Restaurar'))return;
  for(const g of m.games){const c=await DB.get('games',g.id),rom=(await DB.keys('roms')).includes(g.id);const n={...c,...g};if(rom)delete n.missing;else n.missing=true;await DB.put('games',n);
   const s=z[`cartucho/${g.id}.sav`];if(s)await setSram(g.id,s);const cv=z[`capas/${g.id}`];if(cv){await DB.put('covers',new Blob([cv]),g.id);delete covers[g.id]}const og=z[`capas/orig-${g.id}`];if(og)await DB.put('blobs',new Blob([og]),'orig-'+g.id)}
@@ -212,20 +214,26 @@ async function restoreBackup(){
 async function sha256Of(g){if(g.sha256)return g.sha256;const b=await DB.get('roms',g.id);if(!b)return'';const h=hexd(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()));await DB.editGame(g.id,x=>{x.sha256=h});return h}
 const b64=s=>{const r=atob(s),u=new Uint8Array(r.length);for(let i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u};
 const dataBlob=u=>{const m=/^data:(image\/[a-z+]+);base64,(.+)$/i.exec(u);if(!m)throw new Error('imagem inválida');return new Blob([b64(m[2])],{type:m[1]})};
-async function oldBackup(z,m){const J=k=>{try{return JSON.parse(fflate.strFromU8(z[k]))}catch{return null}};toast('Lendo o backup antigo…');await sleep(30);
+async function oldBackup(z,m,file,auto){const J=k=>{try{return JSON.parse(fflate.strFromU8(z[k]))}catch{return null}};if(!auto){toast('Lendo o backup antigo…');await sleep(30)}
  const carts=J('cartridges.json')||{},cat=m.settings?.catalog||{},pref=m.settings?.preferences||{},ids=new Set([...Object.keys(carts),...Object.keys(cat)]),map={};for(const g of games)if(!g.missing){const h=await sha256Of(g);if(h)map[h]=g}
- const ok=[...ids].filter(h=>map[h]),miss=[...ids].filter(h=>!map[h]).map(h=>cat[h]?.name||'Jogo '+h.slice(0,8));
- if(!ok.length)return dialog(`<h2>Importe os jogos primeiro</h2><p>Este é um backup do Lagann antigo. Importe os mesmos arquivos de jogo e restaure de novo:</p><ul class="nl">${miss.map(n=>`<li>${esc(n)}</li>`).join('')}</ul><button class="btn" data-close>Entendi</button>`);
- if(!await confirmBox('Restaurar backup do Lagann antigo?',`${ok.length} jogo(s) reconhecido(s): ${ok.map(h=>map[h].name).join(', ')}. O save do cartucho atual será substituído pelo do backup.${miss.length?` Sem a ROM, ficam de fora: ${miss.join(', ')}.`:''}`,'Restaurar'))return;
+ const info=h=>({name:cat[h]?.name||'Jogo '+h.slice(0,8),sys:cat[h]?.system||(Object.keys(carts[h]||{}).some(k=>/\.dsv$/i.test(k))?'nds':'gba')}),manual=new Set();
+ const ok=[...ids].filter(h=>map[h]&&(!auto||auto.includes(h))),miss=[...ids].filter(h=>!map[h]);
+ if(auto){if(!ok.length)return''}
+ else if(!miss.length){if(!await confirmBox('Restaurar backup do Lagann antigo?',`${ok.length} jogo(s) reconhecido(s): ${ok.map(h=>map[h].name).join(', ')}. O save do cartucho atual será substituído pelo do backup.`,'Restaurar'))return}
+ else{const picked=await dialog(`<h2>Restaurar backup</h2><p>${ok.length?`Reconhecidos: ${esc(ok.map(h=>map[h].name).join(', '))}. `:''}O backup não leva os jogos. Deixe como está e importe o jogo depois (o save entra sozinho), ou escolha um jogo que você já importou.</p>${miss.map((h,i)=>`<div><small class="mut">${esc(info(h).name)}</small>${select('m'+i,[['','Restaurar quando eu importar'],...games.filter(g=>!g.missing&&g.sys===info(h).sys).map(g=>[g.id,g.name])],'')}</div>`).join('')}<button class="btn acc" data-y>Restaurar</button><button class="btn" data-close>Cancelar</button>`,(d,c)=>{$('[data-y]',d).onclick=()=>c(miss.map((h,i)=>$(`[data-sel=m${i}]`,d).value))}).result;
+  if(!Array.isArray(picked))return;picked.forEach((id,i)=>{const g=games.find(g=>g.id===id);if(g){map[miss[i]]=g;manual.add(miss[i]);ok.push(miss[i])}})}
  let np=0;const seen=new Set((await DB.states()).map(s=>s.game+s.at));
  for(const h of ok){const g=map[h],f=Object.entries(carts[h]||{}).filter(([k,v])=>/\.(srm|sav|dsv)$/i.test(k)&&v).map(([k,v])=>b64(v)).filter(u=>u.some(x=>x!==255&&x!==0)).sort((a,b)=>b.length-a.length)[0];if(f)await setSram(g.id,f);
   let p={};try{p=JSON.parse(pref['meta:'+h]||'{}')}catch{}
-  await DB.editGame(g.id,x=>{if(p.name)x.name=p.name.replace(/\.(gba|nds)$/i,'');if(p.notes&&!x.notes)x.notes=p.notes;if(p.collection&&!x.coll)x.coll=p.collection;if(p.favorite)x.fav=true;x.sessions=Math.max(x.sessions||0,p.sessions||0);x.time=Math.max(x.time||0,p.seconds||0);if(p.last)x.last=Math.max(x.last||0,p.last)});
+  await DB.editGame(g.id,x=>{if(p.name&&!manual.has(h))x.name=p.name.replace(/\.(gba|nds)$/i,'');if(p.notes&&!x.notes)x.notes=p.notes;if(p.collection&&!x.coll)x.coll=p.collection;if(p.favorite)x.fav=true;x.sessions=Math.max(x.sessions||0,p.sessions||0);x.time=Math.max(x.time||0,p.seconds||0);if(p.last)x.last=Math.max(x.last||0,p.last)});
   if(p.cover)try{await setCover(g.id,dataBlob(p.cover))}catch(e){console.error('capa',e)}}
- for(let i=0;i<(m.count||0);i++){const p=J(`point-${i}.json`);delete z[`point-${i}.json`];const g=p&&map[p.game];if(!g||!p.bytes||seen.has(g.id+p.time))continue;let t;if(p.picture)try{t=dataBlob(p.picture)}catch{}
-  const s={game:g.id,kind:'quick',at:p.time||Date.now()};if(p.name)s.label=p.name;if(/^antes de carregar/i.test(p.name||''))s.kind='before';else if(/^backup autom/i.test(p.name||''))s.kind='auto';if(t)s.thumb=t;await DB.addState(s,await gz(b64(p.bytes)));np++;if(i%4===0){toast(`Pontos: ${i+1} de ${m.count}`);await sleep(0)}}
+ for(let i=0;i<(m.count||0);i++){const p=J(`point-${i}.json`);const g=p&&ok.includes(p.game)&&!manual.has(p.game)&&map[p.game];if(!g||!p.bytes||seen.has(g.id+p.time))continue;let t;if(p.picture)try{t=dataBlob(p.picture)}catch{}
+  const s={game:g.id,kind:'quick',at:p.time||Date.now()};if(p.name)s.label=p.name;if(/^antes de carregar/i.test(p.name||''))s.kind='before';else if(/^backup autom/i.test(p.name||''))s.kind='auto';if(t)s.thumb=t;await DB.addState(s,await gz(b64(p.bytes)));np++;if(i%4===0&&!auto){toast(`Pontos: ${i+1} de ${m.count}`);await sleep(0)}}
  for(const h of ok){await prune(map[h].id,'before',3);for(const s of await DB.states(map[h].id))if(s.kind==='resume'){s.kind='quick';s.label='Retomada antes de restaurar';await DB.put('states',s)}}
- await load();await render();toast(`Backup antigo restaurado: ${ok.length} jogo(s), ${np} ponto(s).`)}
+ /* o que ficou sem jogo é guardado e restaurado quando a ROM chegar */
+ const wait=(auto?G.bkPend:[...ids]).filter(h=>!ok.includes(h));if(!auto&&wait.length)await DB.put('blobs',file,'bkpend');G.bkPend=wait;saveG();
+ await load();await render();const msg=ok.length?`Backup restaurado: ${ok.length} jogo(s), ${np} ponto(s).${wait.length?` Faltam ${wait.length}: importe o jogo.`:''}`:'Backup guardado. Importe os jogos e os saves entram sozinhos.';if(!auto)toast(msg);return msg}
+async function pendingBackup(){if(!G.bkPend?.length)return'';try{const f=await DB.get('blobs','bkpend');if(!f)return'';const z=fflate.unzipSync(new Uint8Array(await f.arrayBuffer()));return await oldBackup(z,JSON.parse(fflate.strFromU8(z['manifest.json'])),f,[...G.bkPend])||''}catch(e){console.error(e);return''}}
 /* backups de outras versões/emuladores: procura saves dentro do ZIP e pergunta de qual jogo são */
 async function foreign(z){
  const sizes=[512,8192,8208,32768,32784,65536,65552,131072,131088,262144,524288], found=Object.keys(z).filter(k=>z[k].length&&(/\.(sav|srm|dsv)$/i.test(k)||sizes.includes(z[k].length)||sizes.includes(z[k].length-122)));

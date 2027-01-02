@@ -1,11 +1,9 @@
 {
- "versao": "7.2.0",
+ "versao": "7.2.1",
  "apkMinimo": 700,
  "novidades": [
-  "O app agora se chama Multi Emulator.",
-  "Abertura nova: o logo e o nome nascem no centro e pousam no topo enquanto a biblioteca entra.",
-  "Ao filtrar, buscar, ordenar ou trocar entre grade e lista, as capas deslizam até o novo lugar.",
-  "Ao sair do jogo, a capa volta do centro para a biblioteca.",
-  "Cabeçalho fixo ao rolar e entrada mais suave dos cartões."
+  "Backup do app antigo: dá para restaurar mesmo sem os jogos importados. O save entra sozinho quando você importar o jogo.",
+  "Se o arquivo do jogo for outro, você escolhe em qual jogo colocar o save.",
+  "O botão Importar também aceita o ZIP de backup."
  ]
 }
